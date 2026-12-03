@@ -12,6 +12,38 @@ The project's identity changes, not just where its input comes from.
 
 > We are no longer building an engine around our game. We are building a game creation system that we will use to build our game.
 
+## Ob-Scene is a playable Codex
+
+The pivot changes how the Codex gets filled in, not what the Codex is.
+
+```
+Book
+ └── Chapter
+      └── Scene
+           ├── [[Character]]
+           ├── [[Environment]]
+           ├── [[Dialogue]]
+           ├── [[Quest]]
+           └── [[Runtime]]
+```
+
+- Each linked page can carry its own descriptions, quotes, properties, references, assets and a working Godot scene.
+- A reader can click a character to learn about them, a location to explore its history, a weapon to inspect its properties, a chapter to read its narrative, or a runtime to play it.
+- **Obsidian** holds the connected knowledge. **Godot** gives it a working, playable form. **EngAIn** provides the machinery underneath. **AI** helps build all of it.
+- The Codex keeps its narrative structure: books, chapters, descriptions, quotes and citations. Only the requirement to extract all of it automatically from a manuscript goes away. A description is written with the AI rather than extracted. Spatial properties are declared rather than reconstructed. Relationships are set with Obsidian links and properties rather than discovered.
+
+## The manuscript stays in the system but is neither the authority nor a dependency
+
+These are three separate things. Earlier work treated them as one.
+
+- **The manuscript** stays inside Ob-Scene, word for word and unmodified. It is the creative reference, a guidebook for the human and the AI while they work out world details.
+- **The Codex** is the authored game knowledge.
+- **The creator** decides what goes into it.
+- **EngAIn** governs and runs the accepted game declarations.
+- **Godot** gives them a working form.
+
+The game is a separately authored work. Where it departs from the manuscript on purpose, that is not an error. Another Ob-Scene creator may have no manuscript at all.
+
 ## No longer required before engine work continues
 
 - Finishing the manuscript.
@@ -31,6 +63,11 @@ Ob-Scene is an AI-coauthored game creation environment, not a plain editor. It h
 | PKM Assistant | Obsidian | Worldbuilding, profiles, lore and structured game information |
 | Foundry | Godot editor | Game construction, asset integration and scene editing |
 | Dragon | Godot runtime | Live world interaction, simulation assistance and runtime inspection |
+
+**Write lanes (one environment each, no competing writers):**
+- **The Obsidian AI writes only in Obsidian.** PKM Assistant is a candidate, not a commitment; other plugins will be evaluated.
+- **Foundry writes only in the Godot editor.**
+- **Dragon writes nowhere itself.** It makes tool calls to Foundry. A request made during play is a proposal under Foundry's existing PROPOSE_EDITS approval, so playing the game can never silently edit the game.
 
 The human and the AI fill in profiles together, in conversation, instead of through manual forms. The engine's contracts make sure the result is usable.
 
@@ -64,6 +101,18 @@ For each kernel, answer these questions: what input it requires, in what format,
 - No renaming of directories, imports or internal EngAIn identifiers. That is a separate engineering decision.
 - No rebuilding or discarding of existing architecture, contracts, kernels or achievements.
 
-## Open question this raises
+## Kernels are small on purpose
 
-Earlier doctrine (2026-10-17) says the story is canon and the only authority. With authored Ob-Scene profiles as a source, the owner needs to decide what counts as canon (the profile, the manuscript or both) and which one wins when they conflict.
+Small kernels with clear inputs and outputs are a foundation that can grow, not a deficiency. When investigating, tell apart four conditions: deliberately limited, incomplete, working but disconnected, and a capability that doesn't exist yet. Only the last three are work items.
+
+## Compatibility points (design work, not crises)
+
+- **Evidence gates that require citations to prose:** the Topologist cited occupancy, Codex keys by source span, and the interim identity directive. These need "creator-authored" accepted as a provenance kind. A quote taken from the manuscript still cites the resident text.
+- **Text pipeline shaped around narration segments** (`look`/`status`/`snapshot["scene"]` built from Pass 4 `=segments`): an authored room or scene description fills this role.
+- **Chapter-keyed scene IDs** (`catalog_id`): books, chapters and scenes stay as the Codex structure. EngAInOS mints the IDs.
+- **Links don't say what a relationship is.** `[[Tran]]` gives navigation but not its meaning (owns, hostile to, located in). The relationship kinds the kernels need come from page properties (frontmatter). This is where the kernel input contracts become profile fields.
+- **The `[[Runtime]]` link joins Obsidian and Godot.** Obsidian owns identity, lore and stats. Godot owns placement and geometry. EngAIn owns runtime state. Placements authored in Godot must go through EngAIn admission, so Godot never becomes the owner of spatial truth.
+
+## Superseded
+
+The 2026-10-17 doctrine "story = canon = only authority; no human authority" is superseded. The creator is the authority for accepted Codex content.
