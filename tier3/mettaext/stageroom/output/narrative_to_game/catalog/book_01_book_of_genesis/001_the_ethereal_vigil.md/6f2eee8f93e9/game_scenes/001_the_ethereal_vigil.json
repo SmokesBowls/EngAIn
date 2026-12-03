@@ -1,0 +1,466 @@
+{
+  "scene_id": "001_the_ethereal_vigil",
+  "description": "The Ethereal Realm existed in the spaces between thought and form, a dimension where consciousness flowed like liquid geometry through crystalline networks of pure potential.",
+  "entities": [
+    {
+      "id": "he",
+      "name": "He",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "mordain",
+      "name": "Mordain",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "syreth",
+      "name": "Syreth",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "unknown",
+      "name": "Unknown",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "vaelith",
+      "name": "Vaelith",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 20,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    }
+  ],
+  "locations": [
+    {
+      "id": "unknown",
+      "name": "Unknown",
+      "description": "Location: Realm/Physical/Unknown",
+      "path": "Realm/Physical/Unknown",
+      "type": "area"
+    }
+  ],
+  "events": [
+    {
+      "type": "dialogue",
+      "timestamp": 12,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"The planetary core stabilizes,\"",
+        "line": 17
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 16,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Tectonic plates settling into stable configurations,\"",
+        "line": 23
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 20,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Water coverage approximately seventy-two percent,\"",
+        "line": 29
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 29,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Three thousand, four hundred and seventeen years,\"",
+        "line": 41
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 31,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Since we lost our bodies,\"",
+        "line": 44
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 33,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Physical form is limitation,\"",
+        "line": 47
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 40,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Extend observation channels to surface level,\"",
+        "line": 57
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 55,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Pelagor,\"",
+        "line": 77
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 64,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Three thousand years of evolutionary pressure,\"",
+        "line": 89
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 66,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"They went deep,\"",
+        "line": 92
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 73,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"They retained the core abilities,\"",
+        "line": 101
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 75,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Look at the others,\"",
+        "line": 104
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 77,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"They have the potential,\"",
+        "line": 107
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 81,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"The Pelagor survived,\"",
+        "line": 113
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 83,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"And we,\"",
+        "line": 116
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 87,
+      "actor": "he",
+      "action": "speak",
+      "data": {
+        "text": "\"The system requires ground-level maintenance,\"",
+        "line": 122
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 88,
+      "actor": "Syreth",
+      "action": "speak",
+      "data": {
+        "text": "\"The Nephoretti,\"",
+        "line": 124
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 89,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"It's been three thousand years since we've created Nephoretti,\"",
+        "line": 126
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 91,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"We've done it before,\"",
+        "line": 129
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 93,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"That was when we had physical bodies ourselves,\"",
+        "line": 132
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 118,
+      "actor": "Mordain",
+      "action": "speak",
+      "data": {
+        "text": "\"We should remember,\"",
+        "line": 164
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 119,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Which is precisely why they need the Nephoretti,\"",
+        "line": 166
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 121,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"And perhaps,\"",
+        "line": 169
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 127,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"One thousand Nephoretti,\"",
+        "line": 177
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 129,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Manifested simultaneously,\"",
+        "line": 180
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 131,
+      "actor": "Vaelith",
+      "action": "speak",
+      "data": {
+        "text": "\"And the intentions we craft into them?\"",
+        "line": 183
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 143,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"We give them purpose, not instructions,\"",
+        "line": 198
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 145,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"A dangerous gift,\"",
+        "line": 201
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 147,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Yes,\"",
+        "line": 204
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 152,
+      "actor": "Mordain",
+      "action": "speak",
+      "data": {
+        "text": "\"Then let us begin,\"",
+        "line": 211
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 190,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Prepare for the leap,\"",
+        "line": 265
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 194,
+      "actor": "Mordain",
+      "action": "speak",
+      "data": {
+        "text": "\"Mark,\"",
+        "line": 271
+      }
+    }
+  ],
+  "initial_state": {
+    "combat": {
+      "entities": {
+        "he": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "mordain": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "syreth": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "unknown": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "vaelith": {
+          "health": 100.0,
+          "max_health": 100.0
+        }
+      }
+    },
+    "spatial": {
+      "entities": {
+        "he": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "mordain": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        },
+        "syreth": {
+          "x": 10,
+          "y": 0,
+          "z": 0
+        },
+        "unknown": {
+          "x": 15,
+          "y": 0,
+          "z": 0
+        },
+        "vaelith": {
+          "x": 20,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    "locations": [
+      {
+        "id": "unknown",
+        "name": "Unknown",
+        "description": "Location: Realm/Physical/Unknown",
+        "path": "Realm/Physical/Unknown",
+        "type": "area"
+      }
+    ]
+  },
+  "metadata": {
+    "when": "Unknown.scene_001_the_ethereal_vigil",
+    "where": "Realm/Physical/Unknown",
+    "scope": "narrative"
+  }
+}

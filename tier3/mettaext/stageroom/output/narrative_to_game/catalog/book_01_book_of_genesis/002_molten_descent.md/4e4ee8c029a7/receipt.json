@@ -1,0 +1,84 @@
+{
+  "contract": "engain.chapter_extraction_receipt.v1",
+  "status": "candidate",
+  "acceptance": "not accepted",
+  "catalog_id": "book_01_book_of_genesis/002_molten_descent.md",
+  "chapter_id": "002_molten_descent",
+  "source_sha256": "4e4ee8c029a7529e1ce6989a86d62841a256af788db47b7067a345717fd54a2d",
+  "source_path": "/home/mytruelove/Downloads/obsidianburdenNov25/book_01_book_of_genesis/002_molten_descent.md",
+  "vault": {
+    "vault_id": "obsidianburdenNov25",
+    "root": "/home/mytruelove/Downloads/obsidianburdenNov25",
+    "source": "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier1/engainos/assets/engain_manifest.json",
+    "authority_fields": {
+      "vault_id": "active.vault",
+      "root": "vaults['obsidianburdenNov25'].root"
+    }
+  },
+  "extractor": {
+    "driver": "tier3/mettaext/narrative_to_game.py",
+    "script_sha256": {
+      "narrative_to_game.py": "d98946f956b5934078c4710652cf84e1601cf2b785d340c41d4ad470d9c8aab6",
+      "pass1_explicit.py": "36bb7b17cc34b8bc6a4660031f7b71efb320ffddbb6308f2d427d62db59f80e2",
+      "pass2_core.py": "ea104dbfd02f6aca5e499cf19699ad06b8503eec6e3c6e2093c3b9e450097496",
+      "pass3_merge.py": "f819286e3c19b10899725e65f252203803db0d0e34ba589c31bfa1b96d4b633f",
+      "pass4_zon_bridge.py": "eec4305ebfaa8163e6fbf44f954318829648a31df9aabd98645e27e1e818680a",
+      "pass5_game_bridge.py": "9abf34d086eff8da89965362f506fae7c7051491dab73fcd9d4f7734a17ce3b3"
+    },
+    "git_head": "f18225667c9d95dc268ab43968487007eeebe80c",
+    "mettaext_dirty": false
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/narrative_to_game.py",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/002_molten_descent.md/4e4ee8c029a7/source/002_molten_descent.md",
+    "--output",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/002_molten_descent.md/4e4ee8c029a7/game_scenes",
+    "--work-dir",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/002_molten_descent.md/4e4ee8c029a7/pipeline_work"
+  ],
+  "returncode": 0,
+  "started_at": 1795618642.1372106,
+  "finished_at": 1795618642.6132455,
+  "game_scenes": [
+    "game_scenes/002_molten_descent.json"
+  ],
+  "outputs": [
+    {
+      "path": "game_scenes/002_molten_descent.json",
+      "sha256": "35cd55329cb28fd57c7fd7a1d3c2f0853cd0cda7cfc599108584e2dadb832166"
+    },
+    {
+      "path": "pipeline_work/out_pass1_002_molten_descent.txt",
+      "sha256": "c3f6b0e495d96adbea8646b0d1cef3d004a7731f0d12633603370018713304ba"
+    },
+    {
+      "path": "pipeline_work/out_pass1_002_molten_descent.zon",
+      "sha256": "52897e56d5e0a60e99bbb0a9082f79de32580b680f1859996c3ba82a37d764a5"
+    },
+    {
+      "path": "pipeline_work/out_pass1_002_molten_descent.zonj.json",
+      "sha256": "22cd11e7eec9261182741355dcdc5d0f7bc6c3699879c7e3618ae7c610c79e14"
+    },
+    {
+      "path": "pipeline_work/out_pass1_spatial_002_molten_descent.json",
+      "sha256": "7bed522c1181cd6609b0311f1694a9ecf420c4342f534f92fa05ad7759475f7c"
+    },
+    {
+      "path": "pipeline_work/out_pass2_002_molten_descent.metta",
+      "sha256": "c3b01ab4a6ad13d72cdf7957a1204db424d253f625b10d36b00c2f8d7664c2c6"
+    },
+    {
+      "path": "pipeline_work/zonj_out_pass1_002_molten_descent.txt",
+      "sha256": "ceb3a1745a6f0c99310f0d1442e53cd0be812cbfb7e4a9f3fd666059eef317a6"
+    },
+    {
+      "path": "run.log",
+      "sha256": "26b8c467df41bf28d2a180d7f8bdac2c5543d441190ac6e5e0e7f285d23c68c7"
+    },
+    {
+      "path": "source/002_molten_descent.md",
+      "sha256": "4e4ee8c029a7529e1ce6989a86d62841a256af788db47b7067a345717fd54a2d"
+    }
+  ]
+}

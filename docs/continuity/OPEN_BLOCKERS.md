@@ -2,6 +2,8 @@
 
 Each item: what is missing, who owns it, what is blocked. Nothing here has been worked around.
 
+**Numbering:** D1–D9 here are their own series. They are **not** the D-numbers in `docs/architecture/ENGAIN_AUTHORITY_FINDINGS_2026-10-17.md` §7 (D3, D13–D16, D18) or in `ENGAIN_MASTER_HANDOFF.md`. Cite them as "continuity D3" or "Findings D18". See master handoff §6 C3.
+
 ## Architect decisions (not code)
 
 | # | Decision | Blocks |
@@ -23,6 +25,7 @@ Each item: what is missing, who owns it, what is blocked. Nothing here has been 
 | Tier 3 Mettaext / Topologist hint filter | real-chapter spatial hints are mostly non-entities ("finally", "into", "yards") |
 | Tier 3 Mettaext pass1_spatial | fixed ~25-trigger lexicon with adjacent-word subject/object; misses names, pronouns, landmarks, "next to", "edge of", "around the corner", compass/facing, simultaneity — the spatial language being added to the manuscript is not captured (probe in CURRENT_STATE) |
 | Tier 3 | no producer of occupancy classification evidence |
+| Tier 2 Topologist | no consistency checking. The path-consistency and conflict resolution designed in `tier2/topologist/research/Prose Geometrical Topologist Research.txt` were never built. Contradictory, figurative and time-ordered relations all pass as `accepted_spatial_truth` (audited 2026-10-28; still absent at `e75923c1`). Master handoff §6 C1. |
 | Tier 2 Cartographer | multi-component topologies leave relations unresolved → real chapters cannot reach a proposal |
 | Tier 2 WorldField / Tier 3 | no manuscript-sourced elevation field |
 | Tier 2 GodotSim | runtime `SceneExtractor` adds prose words to the 5 candidate entities (001: 5 → 17 incl. "realm", "three", "veil"); see CURRENT_STATE "Verified findings" #4 |

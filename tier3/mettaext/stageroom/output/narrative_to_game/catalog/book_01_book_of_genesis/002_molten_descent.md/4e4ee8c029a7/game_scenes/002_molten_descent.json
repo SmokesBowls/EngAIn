@@ -1,0 +1,276 @@
+{
+  "scene_id": "002_molten_descent",
+  "description": "The thousand thought-seeds hovered in the space between dimensions, consciousness-patterns that had become almost-bodies but hadn't yet committed to the transformation.",
+  "entities": [
+    {
+      "id": "elyraen",
+      "name": "Elyraen",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 0,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "olythae",
+      "name": "Olythae",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 5,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "senareth",
+      "name": "Senareth",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 10,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "unknown",
+      "name": "Unknown",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 15,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    },
+    {
+      "id": "vairis",
+      "name": "Vairis",
+      "health": 100.0,
+      "max_health": 100.0,
+      "position": {
+        "x": 20,
+        "y": 0,
+        "z": 0
+      },
+      "type": "character"
+    }
+  ],
+  "locations": [
+    {
+      "id": "unknown",
+      "name": "Unknown",
+      "description": "Location: Realm/Physical/Unknown",
+      "path": "Realm/Physical/Unknown",
+      "type": "area"
+    }
+  ],
+  "events": [
+    {
+      "type": "dialogue",
+      "timestamp": 142,
+      "actor": "Senareth",
+      "action": "speak",
+      "data": {
+        "text": "\"Listen,\"",
+        "line": 182
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 143,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"We are here to help them,\"",
+        "line": 184
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 145,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"They're running from us,\"",
+        "line": 187
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 161,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Gather the others,\"",
+        "line": 207
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 175,
+      "actor": "Senareth",
+      "action": "speak",
+      "data": {
+        "text": "\"Why?\"",
+        "line": 225
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 181,
+      "actor": "Elyraen",
+      "action": "speak",
+      "data": {
+        "text": "\"The energy signatures,\"",
+        "line": 234
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 182,
+      "actor": "Vairis",
+      "action": "speak",
+      "data": {
+        "text": "\"Remembers what?\"",
+        "line": 236
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 183,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"I don't know yet,\"",
+        "line": 238
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 189,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"Then we need to show them we're not what they remember,\"",
+        "line": 246
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 191,
+      "actor": "Olythae",
+      "action": "speak",
+      "data": {
+        "text": "\"How?\"",
+        "line": 249
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 204,
+      "actor": "Senareth",
+      "action": "speak",
+      "data": {
+        "text": "\"We wait,\"",
+        "line": 265
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 205,
+      "actor": "Vairis",
+      "action": "speak",
+      "data": {
+        "text": "\"And if they're never ready?\"",
+        "line": 267
+      }
+    },
+    {
+      "type": "dialogue",
+      "timestamp": 218,
+      "actor": "unknown",
+      "action": "speak",
+      "data": {
+        "text": "\"We give it time,\"",
+        "line": 283
+      }
+    }
+  ],
+  "initial_state": {
+    "combat": {
+      "entities": {
+        "elyraen": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "olythae": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "senareth": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "unknown": {
+          "health": 100.0,
+          "max_health": 100.0
+        },
+        "vairis": {
+          "health": 100.0,
+          "max_health": 100.0
+        }
+      }
+    },
+    "spatial": {
+      "entities": {
+        "elyraen": {
+          "x": 0,
+          "y": 0,
+          "z": 0
+        },
+        "olythae": {
+          "x": 5,
+          "y": 0,
+          "z": 0
+        },
+        "senareth": {
+          "x": 10,
+          "y": 0,
+          "z": 0
+        },
+        "unknown": {
+          "x": 15,
+          "y": 0,
+          "z": 0
+        },
+        "vairis": {
+          "x": 20,
+          "y": 0,
+          "z": 0
+        }
+      }
+    },
+    "locations": [
+      {
+        "id": "unknown",
+        "name": "Unknown",
+        "description": "Location: Realm/Physical/Unknown",
+        "path": "Realm/Physical/Unknown",
+        "type": "area"
+      }
+    ]
+  },
+  "metadata": {
+    "when": "Unknown.scene_002_molten_descent",
+    "where": "Realm/Physical/Unknown",
+    "scope": "narrative"
+  }
+}

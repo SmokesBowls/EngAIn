@@ -1,5 +1,7 @@
 # EngAIn Agent Project Onboarding Instructions
 
+> **2026-11-25:** start at repo-root `ENGAIN_MASTER_HANDOFF.md` for the reading order and current state. This file (2026-07-03) is method guidance: how to read code and how to patch safely. Its file lists and "known current" contracts (§2, §7, §12) predate the 2026-11 pipeline; check them against `docs/continuity/` before relying on them.
+
 Purpose: give every agent a repeatable way to understand EngAIn before writing code.
 
 This file belongs at:

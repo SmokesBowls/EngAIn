@@ -1,6 +1,6 @@
 # EngAIn Handshake Inventory
 
-Last updated: 2026-07-16. A **handshake** (a.k.a. payload, contract) is the accumulated
+Last updated: 2026-07-16 (body). **2026-11-25:** dated notes were added to §5, §6 and §7a. Part I has **not** been re-verified section by section since 2026-07-16. For the current pipeline, see `docs/continuity/CURRENT_STATE.md`; for the entry point, see `ENGAIN_MASTER_HANDOFF.md`. A **handshake** (a.k.a. payload, contract) is the accumulated
 information a script needs from elsewhere to not fail. Every entry answers three questions:
 **who asks** (consumer), **who gives** (provider), and **what the handshake consists of**.
 
@@ -220,6 +220,8 @@ Prose → topology → metric layout → narrative concurrence → authority ver
 Each stage is a packet handshake; producers and consumers are library seams (no HTTP),
 currently orchestrated by hand.
 
+> **2026-11-25 note:** passroom → Topologist → Cartographer → WorldField → bound Trixel request now run in sequence in the OP_A–OP_I and H03 proofs. See the stage and commit table in `docs/continuity/CURRENT_STATE.md` and the receipts in `docs/integration_receipts/`. That sequencing happens in tests or under test policy only, and production policies are deny-all. Topologist still has no consistency checking (master handoff §6 C1).
+
 ### 5a. mettaext passroom → topologist — **WIRED (file seam)**
 - **Gives:** `tier3/mettaext/passroom/pass1_spatial.py` →
   `out_pass1_spatial_<stem>.json`: `{ source_pass1, signal_count, signals[] }`
@@ -259,6 +261,10 @@ currently orchestrated by hand.
     affect state valid, intensity bounds, relationship deltas if present, scene mood if
     present, no lane theft. **HALF**: gate rails exist; no live producer feeds affect
     packets into the runtime yet (engainos control center references the contract).
+    [verified 2026-11-22 at `de925ccc`; files unchanged at `e75923c1`] The master board
+    calls `run()` with no packet, so it checks only `MINIMAL_TEST_PACKET`, and the
+    `relationship_deltas` gate is always SKIPPED. `run()` returns only a bool, and no
+    consumer exists. Detail: Findings §5.
   - `tier1/engainos/engainos_control_center.py` — board-level checks.
   - Root `engain_master_control_center.py` — master board across systems.
 - **Handshake shape:** plain Python dicts ("packets") with `packet_type`/`contract`
@@ -273,6 +279,8 @@ trixel remnants were evicted to `~/Desktop/burdens_of_a_forgotten_past/trixel_le
 handshake — the trixel32d surface request below — never as four suites with private seams.
 
 ### 7a. trixel32d surface request/response — **IDENTITY-COMPLETE FIXTURE PATH PROVEN; TRANSPORT UNWIRED**
+
+> **2026-11-25 note:** the heading's "TRANSPORT UNWIRED" is superseded. `8765 POST /trixel32d/build|consume` (`tier1/engainos/bridgeroom/trixel32d_live_route.py`, `e06cb110`) is live behind `TRIXEL32D_LIVE_ROUTE=1` and builds through `../trixel3.2d/tools/consume_trixel32d_request_drop.py`. It is proven only under an isolated test policy (godotnew H01 22/22, H03). The production `TRIXEL32D_LIVE_CLIENT_POLICY_V1.json` has `clients: {}`. Blockers: `docs/TRIXEL32D_LIVE_ROUTE_BLOCKERS_2026-11-05.md` and continuity D3–D6, D9. The text below is the 2026-07-16 record.
 
 This is a two-direction handshake and the direction matters (corrected 2026-07-16 —
 an earlier revision of this file wrongly said trixel "emits" the request):

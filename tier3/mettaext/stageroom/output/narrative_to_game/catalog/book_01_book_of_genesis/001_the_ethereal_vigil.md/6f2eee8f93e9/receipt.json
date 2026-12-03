@@ -1,0 +1,84 @@
+{
+  "contract": "engain.chapter_extraction_receipt.v1",
+  "status": "candidate",
+  "acceptance": "not accepted",
+  "catalog_id": "book_01_book_of_genesis/001_the_ethereal_vigil.md",
+  "chapter_id": "001_the_ethereal_vigil",
+  "source_sha256": "6f2eee8f93e9b8af8a6623e2f944f9eca51ed4ca9d729e292370cee20ec7a54f",
+  "source_path": "/home/mytruelove/Downloads/obsidianburdenNov25/book_01_book_of_genesis/001_the_ethereal_vigil.md",
+  "vault": {
+    "vault_id": "obsidianburdenNov25",
+    "root": "/home/mytruelove/Downloads/obsidianburdenNov25",
+    "source": "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier1/engainos/assets/engain_manifest.json",
+    "authority_fields": {
+      "vault_id": "active.vault",
+      "root": "vaults['obsidianburdenNov25'].root"
+    }
+  },
+  "extractor": {
+    "driver": "tier3/mettaext/narrative_to_game.py",
+    "script_sha256": {
+      "narrative_to_game.py": "d98946f956b5934078c4710652cf84e1601cf2b785d340c41d4ad470d9c8aab6",
+      "pass1_explicit.py": "36bb7b17cc34b8bc6a4660031f7b71efb320ffddbb6308f2d427d62db59f80e2",
+      "pass2_core.py": "ea104dbfd02f6aca5e499cf19699ad06b8503eec6e3c6e2093c3b9e450097496",
+      "pass3_merge.py": "f819286e3c19b10899725e65f252203803db0d0e34ba589c31bfa1b96d4b633f",
+      "pass4_zon_bridge.py": "eec4305ebfaa8163e6fbf44f954318829648a31df9aabd98645e27e1e818680a",
+      "pass5_game_bridge.py": "9abf34d086eff8da89965362f506fae7c7051491dab73fcd9d4f7734a17ce3b3"
+    },
+    "git_head": "f18225667c9d95dc268ab43968487007eeebe80c",
+    "mettaext_dirty": false
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/narrative_to_game.py",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/001_the_ethereal_vigil.md/6f2eee8f93e9/source/001_the_ethereal_vigil.md",
+    "--output",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/001_the_ethereal_vigil.md/6f2eee8f93e9/game_scenes",
+    "--work-dir",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_01_book_of_genesis/001_the_ethereal_vigil.md/6f2eee8f93e9/pipeline_work"
+  ],
+  "returncode": 0,
+  "started_at": 1795618624.5203826,
+  "finished_at": 1795618625.0274909,
+  "game_scenes": [
+    "game_scenes/001_the_ethereal_vigil.json"
+  ],
+  "outputs": [
+    {
+      "path": "game_scenes/001_the_ethereal_vigil.json",
+      "sha256": "3c8abdc5563386be9a5c441e5f2c2dcd7ba0deae55035757c4ff8313eb16e6af"
+    },
+    {
+      "path": "pipeline_work/out_pass1_001_the_ethereal_vigil.txt",
+      "sha256": "6f35c140d7964081e9ed02bf5ecac8fb48d4c65ce18e1d93768e13072b225d7d"
+    },
+    {
+      "path": "pipeline_work/out_pass1_001_the_ethereal_vigil.zon",
+      "sha256": "b03a5922d95c1dafa2a73200fc2d1b0b45efb32e27b669c1677746b5990c1f61"
+    },
+    {
+      "path": "pipeline_work/out_pass1_001_the_ethereal_vigil.zonj.json",
+      "sha256": "5493f332a5152453cf16fe25dd6ea6d9b0bab6ce5cb5ee8762fedab23c6d1fcc"
+    },
+    {
+      "path": "pipeline_work/out_pass1_spatial_001_the_ethereal_vigil.json",
+      "sha256": "43d9e17e6b3f175e779d67edfa32227a41b5988e9ae55becf591c12e417860df"
+    },
+    {
+      "path": "pipeline_work/out_pass2_001_the_ethereal_vigil.metta",
+      "sha256": "e1dde9f999392da86cdef0fbb5b81a209c323b44770a9e7e7ec686f573a3f37d"
+    },
+    {
+      "path": "pipeline_work/zonj_out_pass1_001_the_ethereal_vigil.txt",
+      "sha256": "e80f1a291ab7c8f3d5e7e7b4ec7aede0752d107889951e03299f64d6bc47c724"
+    },
+    {
+      "path": "run.log",
+      "sha256": "05ae9b7efe13b0be4864752381db1cec86da57d75c1cf8d1e50ca062bf4a1e69"
+    },
+    {
+      "path": "source/001_the_ethereal_vigil.md",
+      "sha256": "6f2eee8f93e9b8af8a6623e2f944f9eca51ed4ca9d729e292370cee20ec7a54f"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "contract": "engain.chapter_extraction_receipt.v1",
+  "status": "candidate",
+  "acceptance": "not accepted",
+  "catalog_id": "book_19_worthy_opponents_north/102_convergence_on_mars.md",
+  "chapter_id": "102_convergence_on_mars",
+  "source_sha256": "c1ca0aaa6fcc42af5c75218c16c0b2dd26490662f0f90e7d70df08fd83563672",
+  "source_path": "/home/mytruelove/Downloads/obsidianburdenNov25/book_19_worthy_opponents_north/102_convergence_on_mars.md",
+  "vault": {
+    "vault_id": "obsidianburdenNov25",
+    "root": "/home/mytruelove/Downloads/obsidianburdenNov25",
+    "source": "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier1/engainos/assets/engain_manifest.json",
+    "authority_fields": {
+      "vault_id": "active.vault",
+      "root": "vaults['obsidianburdenNov25'].root"
+    }
+  },
+  "extractor": {
+    "driver": "tier3/mettaext/narrative_to_game.py",
+    "script_sha256": {
+      "narrative_to_game.py": "d98946f956b5934078c4710652cf84e1601cf2b785d340c41d4ad470d9c8aab6",
+      "pass1_explicit.py": "36bb7b17cc34b8bc6a4660031f7b71efb320ffddbb6308f2d427d62db59f80e2",
+      "pass2_core.py": "ea104dbfd02f6aca5e499cf19699ad06b8503eec6e3c6e2093c3b9e450097496",
+      "pass3_merge.py": "f819286e3c19b10899725e65f252203803db0d0e34ba589c31bfa1b96d4b633f",
+      "pass4_zon_bridge.py": "eec4305ebfaa8163e6fbf44f954318829648a31df9aabd98645e27e1e818680a",
+      "pass5_game_bridge.py": "9abf34d086eff8da89965362f506fae7c7051491dab73fcd9d4f7734a17ce3b3"
+    },
+    "git_head": "f18225667c9d95dc268ab43968487007eeebe80c",
+    "mettaext_dirty": false
+  },
+  "command": [
+    "/usr/bin/python3",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/narrative_to_game.py",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_19_worthy_opponents_north/102_convergence_on_mars.md/c1ca0aaa6fcc/source/102_convergence_on_mars.md",
+    "--output",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_19_worthy_opponents_north/102_convergence_on_mars.md/c1ca0aaa6fcc/game_scenes",
+    "--work-dir",
+    "/home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn/tier3/mettaext/stageroom/output/narrative_to_game/catalog/book_19_worthy_opponents_north/102_convergence_on_mars.md/c1ca0aaa6fcc/pipeline_work"
+  ],
+  "returncode": 0,
+  "started_at": 1795618664.804926,
+  "finished_at": 1795618665.3726578,
+  "game_scenes": [
+    "game_scenes/102_convergence_on_mars.json"
+  ],
+  "outputs": [
+    {
+      "path": "game_scenes/102_convergence_on_mars.json",
+      "sha256": "33bba15ceb71193def43d4627c4ce828a3c964c58cdd1e9ffe6678e2c08aaffd"
+    },
+    {
+      "path": "pipeline_work/out_pass1_102_convergence_on_mars.txt",
+      "sha256": "8af4c7952c110f878984721b79b5c0e7e0fff6d7b628a77d0d2056129a32f768"
+    },
+    {
+      "path": "pipeline_work/out_pass1_102_convergence_on_mars.zon",
+      "sha256": "04cc7d7e81aae8415c7bb5b9191e044c0ff927fe27d7c6233a0e8dab7e63a9bb"
+    },
+    {
+      "path": "pipeline_work/out_pass1_102_convergence_on_mars.zonj.json",
+      "sha256": "b30a238a1c34b928b28a79cb8aa0ce8446e3a5d6bd913754a4f11dc71bba6e89"
+    },
+    {
+      "path": "pipeline_work/out_pass1_spatial_102_convergence_on_mars.json",
+      "sha256": "936f89617ad5a4c45e036d8eacfae3166f8d3cc62ffcd0bf5c66217fb793c796"
+    },
+    {
+      "path": "pipeline_work/out_pass2_102_convergence_on_mars.metta",
+      "sha256": "26bc30574bb8fe2662e2ed9f27ed8a18db6d90243ee7b85fccaf4eb25e602073"
+    },
+    {
+      "path": "pipeline_work/zonj_out_pass1_102_convergence_on_mars.txt",
+      "sha256": "fb770c50f961c4cd9f8c538bef870ba3b1bd7401e75c18dbb08e93f606d81f9d"
+    },
+    {
+      "path": "run.log",
+      "sha256": "a28f84e81d211aa40f0aee704aaa53fffa73c7b9a7e06d9290a509d8ae347359"
+    },
+    {
+      "path": "source/102_convergence_on_mars.md",
+      "sha256": "c1ca0aaa6fcc42af5c75218c16c0b2dd26490662f0f90e7d70df08fd83563672"
+    }
+  ]
+}

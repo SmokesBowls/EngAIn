@@ -6,9 +6,9 @@ Last updated: 2026-11-25. Branch `main`. This file records facts; update it when
 
 | Repo | Path | Remote | HEAD at last update |
 |---|---|---|---|
-| EngAIn | `~/Desktop/burdens_of_a_forgotten_past/EngAIn` | `git@github.com:SmokesBowls/EngAIn.git` | see `git log -1`; all work pushed 2026-11-25 (through `5be0614a` + this record update) |
+| EngAIn | `~/Desktop/burdens_of_a_forgotten_past/EngAIn` | `git@github.com:SmokesBowls/EngAIn.git` | see `git log -1`; all work pushed 2026-11-25 (through `e75923c1`, the spatial-language probe record) |
 | godotnew (chapter selector) | `/mnt/data-drive/devvm-projects/engain-chapter-selector` | `SmokesBowls/godotnew` (origin is HTTPS without stored creds; push via `git@github.com:SmokesBowls/godotnew.git`) | `28d8c2a`, pushed |
-| trixel3.2d | `~/Desktop/burdens_of_a_forgotten_past/trixel3.2d` | `git@github.com:SmokesBowls/trixel3.2d.git` | `7749c95` (continuity docs only; code unchanged since `dffe13a`), pushed |
+| trixel3.2d | `~/Desktop/burdens_of_a_forgotten_past/trixel3.2d` | `git@github.com:SmokesBowls/trixel3.2d.git` | `ccb3bf4` (continuity docs only since `7749c95`; code unchanged since `dffe13a`), pushed |
 | Frozen Godot donor | `~/Downloads/godotnew/semantic` (no git) | — | read-only; verified unchanged against `/mnt/data-drive/EngAIn_Recovery/01_ARCHIVES_ORIGINAL/T01_round4_godot_bridge_2026-11-24/MANIFEST.sha256` |
 
 ## Services (managed by `start_stack.fish` / `stop_stack.fish`, logs in `.run/`)

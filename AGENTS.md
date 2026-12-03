@@ -1,5 +1,7 @@
 # AGENTS.md
 
+> **Start at `ENGAIN_MASTER_HANDOFF.md`** (repo root). It is the single entry point and gives the reading order: current state is in `docs/continuity/`, and contradictions between docs are in its §6. This file governs safety, authority and mutation rules. Its system inventory below dates from 2026-06 to 2026-10 and has not been re-verified (added 2026-11-25).
+
 ## Tier rehousing status (2026-06-24)
 
 Active systems have been moved from root into a tiered directory structure:
