@@ -29,6 +29,7 @@ Each item: what is missing, who owns it, what is blocked. Nothing here has been 
 | Tier 2 Cartographer | multi-component topologies leave relations unresolved → real chapters cannot reach a proposal |
 | Tier 2 WorldField / Tier 3 | no manuscript-sourced elevation field |
 | Tier 2 GodotSim | runtime `SceneExtractor` adds prose words to the 5 candidate entities (001: 5 → 17 incl. "realm", "three", "veil"); see CURRENT_STATE "Verified findings" #4 |
+| Tier 3 Mettaext Pass 1 | dialogue attribution depends on tag form: a tag before the quote turns it into narration; tags with no full stop, with no space, or verb first stay `unknown`; text after the first quote on a line is dropped (~7% of words). Found in the chapter 109 comparison (CURRENT_STATE "Extraction research") |
 | Tier 3 Mettaext Pass 5 | `_get_description` truncates to 200 chars and Pass 5 keeps 32 events vs Pass 4's 197 segments; consumers needing narration must read Pass 4 |
 | Tier 3 Mettaext | `semantic_environment_extractor.py` exists but is wired into nothing in EngAIn (keyword inference; reconnecting it is part of D2) |
 

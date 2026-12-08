@@ -75,3 +75,28 @@ The manuscript work in progress inserts explicit spatial language (e.g. "Tran st
 - Topologist entities: `meanwhile`, `came around`. Tran, Keen, the rock and the cottage are not recovered.
 - Cause: `pass1_spatial.py` `_TRIGGERS` is a fixed list of ~25 triggers (before, behind, beside, near, above, below, within, between, through, in front of; stood, approached, moved, entered, crossed, retreated, withdrew, waited, raised; blocked, closed, barred, sealed). Subject = nearest content word to the left, object = next content words to the right. There is no handling of names, pronouns ("him"), landmarks, "next to", "edge of", "around the corner", compass terms (northern/southern), facing ("watching the northern sky") or simultaneity ("meanwhile").
 - The inserted language is preserved verbatim in Pass 4 `=segments`; it is available to a better spatial pass (Tier 3 Mettaext deficiency, not a manuscript problem).
+
+## Extraction research (2026-11-29, outside the repo; paused)
+
+Read-only research, recorded here so it is not lost. Instruments, manuscripts and checkpoints were not changed. Nothing was integrated or published to EngAInOS. The 2026-12-02 Ob-Scene direction makes this research optional, not a prerequisite.
+
+- **Extraction algebra**: paused at checkpoint 10 (findings layer). Results and evaluation: `/mnt/data-drive/EngAIn_Recovery/EXTRACTION_ALGEBRA_EXPERIMENT/results/findings_layer/` (`evaluation.md`). No code changes without an owner decision.
+- **Reuse and unaccounted occurrences** (`/mnt/data-drive/EngAIn_Recovery/EXTRACTION_REUSE_AND_GAPS_2026-11-29/`, script + output):
+  - 12% of the 8,110 findings were built from another finding, and 16% were used as inputs. Chains are at most 4 deep and never cross chapters. Wrong findings get reused too.
+  - Most words are in no finding: 74–91% depending on the chapter.
+  - Limitation: selection membership is not saved, so the occurrence ledger was rebuilt (sha-checked).
+- **Chapter 109 original vs revised** (`/mnt/data-drive/EngAIn_Recovery/CH109_COMPARATIVE_EXTRACTION/REPORT.md`; sources `109_the_thread_and_cage.txt` sha f0bdf6b2, `109.md` sha f2c290ae; Mettaext at `e75923c1`):
+  - The effect of an edit depends on its surface form, not its meaning.
+  - **Mettaext**
+    - `"…" Name said.` gives the right named speaker: matches went from 41 to 49, with 0 contradictions.
+    - `Name said "…"` turns the quote into narration (11 quotes).
+    - Tags with no full stop, with no space, or verb first (`said Korr`) stay `unknown`.
+    - Location is always `Unknown`.
+    - Pass 1 drops about 7% of words: everything after the first quote on a line.
+  - **Algebra**
+    - Missing punctuation merges names across paragraphs (`Vale Korr's`).
+    - needle → VoidSpire moves the term from things to names, so its descriptive findings are lost.
+  - **Both systems**
+    - Neither extracts causality, the line between what a character knows and what the narration states, or compass directions.
+    - Their outputs barely overlap: Mettaext names speakers; the algebra finds places, names and roles.
+  - Note: the revised `109.md` sits next to the original in the Downloads vault, so a vault-wide run picks up chapter 109 twice.
