@@ -64,3 +64,44 @@ diff -r \
 compares the temporary output against the repository's existing results. It will also report unrelated folders and expected receipt differences, so it isn't a clean pass/fail test by itself.
 ///
 
+
+///
+Ob-Scene — Sheetsmith layouts: regenerate from the generator
+Working directory:
+
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
+
+python3 tools/sheetsmith/build_layouts.py
+///
+Effect: Rewrites the four Ob-Scene layouts (Profile, Environment, Item, Element) in
+codex_vault/Sheetsmith layouts/ and their note templates in codex_vault/Templates/,
+from the Profile Contract + registry + v1.2 rules in the script. Edit the script,
+not the generated files. Run the check below afterwards.
+Changes: those eight files only. Ob-Scene Character, Starter 5e and character notes are untouched.
+
+///
+Ob-Scene — Sheetsmith layouts: check with Sheetsmith's own code
+Working directory:
+
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
+
+node tools/sheetsmith/check_layouts.js
+///
+Effect: Loads the vault's Sheetsmith 0.12.0 plugin under Node and checks every layout:
+parse, component types, overlaps, grid bounds, unique ids/labels, and a sample
+write/read round trip of every value-holding component.
+Output: one line per layout, then "no problems" (exit 0) or PROBLEM lines (exit 1).
+Changes: nothing.
+
+///
+Engionality — effect ticker test (one clock for bleeding, frost, spell DoT)
+Working directory:
+
+cd /home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn
+
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tier2.engionality.tests.test_effect_ticker -v
+///
+Effect: Runs Engionality's tick loop in memory: hit + bleeding (seconds), potion (HP only),
+bandage (stops bleeding), frostbite (turns, ends after 2). All numbers are PLACEHOLDER test values.
+Output: 4 tests, OK. Anchor files go to a temp dir that is deleted afterwards.
+Changes: nothing.

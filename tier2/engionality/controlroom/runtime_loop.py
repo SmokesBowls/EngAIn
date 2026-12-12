@@ -4,11 +4,14 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from enum import Enum, auto
 from typing import Any, Dict, List, Optional, Tuple, Protocol
+import copy
+import sys
 import time
 
 # Performer lives in showroom; task_types lives here in controlroom
 from ..showroom.performer_engine import PerformerEngine
 from .task_types import PerformanceTask
+from .effects import tick_effects
 
 
 # ---------------------------
@@ -75,6 +78,7 @@ class TickContext:
 
     # NEW: Performer-related context
     delta_time: float = 0.0                     # seconds since last Tick
+    turns_advanced: int = 0                     # combat turns completed this Tick (turn-unit effects)
     domain_views: Dict[str, Any] = field(default_factory=dict)
     performance_tasks: List[PerformanceTask] = field(default_factory=list)
 
@@ -190,6 +194,7 @@ class EnginalityRuntime:
         pending_deltas: List[Delta],
         domain_views: Optional[Dict[str, Any]] = None,
         delta_time: Optional[float] = None,
+        turns_advanced: int = 0,
     ) -> TickContext:
         """
         Execute one Engine Tick (Steps 1–11).
@@ -197,8 +202,10 @@ class EnginalityRuntime:
         NEW:
         - domain_views: hydrated views from Step 10 (narrative/audio/animation/etc.)
         - delta_time: optional external time step (seconds). If None, computed from wall-clock.
+        - turns_advanced: combat turns completed since the last Tick; drives turn-unit effects.
         """
         ctx = self._step1_init(pending_deltas, domain_views, delta_time)
+        ctx.turns_advanced = max(int(turns_advanced), 0)
 
         try:
             self._step2_ingest(ctx)
@@ -209,6 +216,7 @@ class EnginalityRuntime:
             ctx.deltas_accepted = list(ctx.deltas_ordered)
 
             self._step6_apply_deltas(ctx)
+            self._step6b_tick_effects(ctx)
 
             # === NEW STEP 10: Generate domain views from the NEW state ===
             # This ensures Performer sees the state AFTER deltas are applied
@@ -356,8 +364,8 @@ class EnginalityRuntime:
             self._breach(ctx, step=6, message="No input Snapshot to mutate")
             raise RuntimeError("Missing snapshot_in")
 
-        # Copy-on-write clone of state
-        new_state = dict(ctx.snapshot_in.zon4d_state)
+        # Copy-on-write clone of state; deep, so nested writes never reach snapshot_in
+        new_state = copy.deepcopy(ctx.snapshot_in.zon4d_state)
         inverse_deltas: List[Delta] = []
 
         for d in ctx.deltas_accepted:
@@ -388,6 +396,42 @@ class EnginalityRuntime:
 
         ctx.snapshot_out = snapshot_out
         ctx.inverse_deltas = inverse_deltas
+
+    # ========= STEP 6b: ONGOING EFFECTS (one clock for every DoT/HoT/condition) =========
+
+    def _step6b_tick_effects(self, ctx: TickContext) -> None:
+        """
+        Advance every entity's ongoing effects by this Tick's delta_time (seconds-unit)
+        and turns_advanced (turn-unit), after the Tick's incoming Deltas are applied.
+        Applied through the ZON4D kernel so the inverses join the Tick's rollback.
+        """
+        if ctx.breached or ctx.snapshot_out is None:
+            return
+        state = ctx.snapshot_out.zon4d_state
+        ops_by_entity, notices = tick_effects(state, ctx.delta_time, ctx.turns_advanced)
+        for notice in notices:
+            self._alert(ctx, level=notice["level"], step=6, message=notice["message"])
+            if notice["level"] == "PLACEHOLDER":
+                print(f"[engionality] {notice['message']}", file=sys.stderr)
+        for entity_id, ops in ops_by_entity.items():
+            d = Delta(
+                id=f"effects_{ctx.tick_id}_{entity_id}",
+                source_id="engionality.effects",
+                entity_ref=entity_id,
+                temporal_index=float(ctx.tick_id),
+                temporal_scope=(float(ctx.tick_id), float(ctx.tick_id)),
+                parent_ids=[],
+                payload=ops,
+            )
+            inv = self.zon4d.compute_inverse_delta(state, d)
+            if inv is None:
+                self._breach(ctx, step=6, message=f"Cannot compute inverse for effects of {entity_id}")
+                raise RuntimeError("Inverse Delta computation failed")
+            self.zon4d.apply_delta_in_place(state, d)
+            ctx.inverse_deltas.append(inv)
+        if ops_by_entity and not self.zon4d.validate_state(state):
+            self._breach(ctx, step=6, message="ZON4D state validation failed after effects")
+            raise RuntimeError("ZON4D validation failed after effects")
 
     # ========= NEW STEP 10: DOMAIN VIEW GENERATION =========
 
@@ -497,7 +541,7 @@ class EnginalityRuntime:
 
         if use_fast:
             # Fast path: apply inverse Deltas in reverse order
-            state = dict(self.current_snapshot.zon4d_state)
+            state = copy.deepcopy(self.current_snapshot.zon4d_state)
             for inv in reversed(ctx.inverse_deltas):
                 self.zon4d.apply_delta_in_place(state, inv)
 
