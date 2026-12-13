@@ -122,6 +122,17 @@ class RuntimeHTTPHandler(BaseHTTPRequestHandler):
                 "pid": os.getpid(),
                 "subsystems": dict(SUBSYSTEM_STATUS),
             }
+            clock_status = getattr(self.runtime, "clock_status", None)
+            if isinstance(clock_status, dict):
+                status_lock = getattr(self.runtime, "clock_status_lock", None)
+                if status_lock is None:
+                    clock = dict(clock_status)
+                else:
+                    with status_lock:
+                        clock = dict(clock_status)
+                data["clock"] = clock
+                if clock.get("ok") is False or clock.get("running") is False:
+                    data["ok"] = False
             return self._send_json(200, data)
 
         elif base_path == "/snapshot":
@@ -396,14 +407,16 @@ class RuntimeHTTPHandler(BaseHTTPRequestHandler):
 
         result = decision.result
 
-        # Failsafe: if dispatch queued a mutation but the sim thread isn't running,
-        # drain once right here so snapshot updates immediately.
+        # Legacy failsafe for runtimes without a live internal thread. In
+        # external-clock mode, leave commands queued until external_step(); an
+        # HTTP request must never advance simulation state off-clock.
         try:
             if isinstance(result, dict) and result.get("status") == "queued":
                 sim_thread = getattr(self.runtime, "sim_thread", None)
                 sim_alive = bool(sim_thread and callable(getattr(sim_thread, "is_alive", None)) and sim_thread.is_alive())
+                external_clock = getattr(self.runtime, "clock_mode", None) == "external"
 
-                if not sim_alive:
+                if not sim_alive and not external_clock:
                     drain = getattr(self.runtime, "drain_commands", None)
                     if callable(drain):
                         drain()

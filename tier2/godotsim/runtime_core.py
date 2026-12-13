@@ -187,7 +187,14 @@ class EngAInRuntime:
         6. Simulation thread
     """
 
-    def __init__(self):
+    def __init__(self, auto_start_thread: bool = True):
+        """Initialize the runtime.
+
+        `auto_start_thread=False` is for an external clock owner such as
+        Engionality. In that mode the runtime does not create its own 60 Hz
+        loop; the external owner calls `external_step(delta_time)` exactly once
+        per game tick.
+        """
         print("\n[BOOT] Initializing EngAIn Runtime...")
 
         # Identifies this runtime process in snapshot["scene_activation"], so a
@@ -219,6 +226,9 @@ class EngAInRuntime:
         print(f"  ✓ Protocol: {self.envelope.PROTOCOL_NAME} v{self.envelope.version}")
         print(f"  ✓ Epoch: {self.envelope.epoch_id}")
 
+        # Serialize command enqueue/drain and each clock-owned simulation step.
+        self.state_lock = threading.RLock()
+
         # ── 4. Internal queues ───────────────────────────────────
         self._last_result = None
         self.delta_queue: List[Dict[str, Any]] = []
@@ -240,8 +250,12 @@ class EngAInRuntime:
         self.debug = False
         self.running = True
         self._tick_counter = 0
-        self.sim_thread = threading.Thread(target=self._simulation_loop, daemon=True)
-        self.sim_thread.start()
+        self._internal_clock_enabled = bool(auto_start_thread)
+        self.clock_mode = "internal" if self._internal_clock_enabled else "external"
+        self.sim_thread: Optional[threading.Thread] = None
+        if self._internal_clock_enabled:
+            self.sim_thread = threading.Thread(target=self._simulation_loop, daemon=True)
+            self.sim_thread.start()
         
         print("  → EngAIn Runtime: Initialized")
 
@@ -333,23 +347,56 @@ class EngAInRuntime:
     # ── Command queue ────────────────────────────────────────────
 
     def add_command(self, cmd: Dict[str, Any]):
-        """Queue a command for processing on next simulation tick."""
-        self.command_queue.append(cmd)
+        """Queue a command for processing on the next clock-owned step."""
+        with self.state_lock:
+            self.command_queue.append(cmd)
 
     def drain_commands(self, dt=None):
-        """Public method to process queued simulation commands."""
+        """Manually drain commands only when the internal clock is selected."""
+        if not self._internal_clock_enabled:
+            raise RuntimeError("commands in external-clock mode are drained by external_step()")
+        with self.state_lock:
+            self._drain_commands_locked()
+
+    def _drain_commands_locked(self) -> None:
+        """Drain the queue while called from a clock-owned, locked step."""
         while self.command_queue:
             cmd = self.command_queue.pop(0)
             self._execute_command(cmd)
 
-    def tick(self, dt=0.016):
-        """Public simulation step."""
-        self._process_tick(self._tick_counter)
-        self._tick_counter += 1
+    @staticmethod
+    def _validated_delta_time(dt: float) -> float:
+        value = float(dt)
+        if not math.isfinite(value) or value < 0.0:
+            raise ValueError("delta_time must be a finite, non-negative number")
+        return value
+
+    def tick(self, dt: float = 1.0 / 60.0) -> None:
+        """Run one fixed-clock step; external-clock runtimes must use external_step."""
+        if not self._internal_clock_enabled:
+            raise RuntimeError("tick() is disabled in external-clock mode; use external_step()")
+        self._advance_one_tick(dt)
+
+    def external_step(self, delta_time: float) -> None:
+        """Advance exactly one simulation tick from the external clock owner.
+
+        Call this once for each accepted Enginality TickContext. No timer or
+        background thread is created in external-clock mode.
+        """
+        if self._internal_clock_enabled:
+            raise RuntimeError("external_step() requires auto_start_thread=False")
+        self._advance_one_tick(delta_time)
+
+    def _advance_one_tick(self, delta_time: float) -> None:
+        dt = self._validated_delta_time(delta_time)
+        # Same boundary as scene activation for both clocks: a step never interleaves with a scene replacement.
+        with self.scene_manager.activation_lock, self.state_lock:
+            self._drain_commands_locked()
+            tick = self._tick_counter
+            self._process_tick(tick, dt)
+            self._tick_counter += 1
 
     # ── Simulation loop ──────────────────────────────────────────
-
-    # runtime_core.py
 
     def _simulation_loop(self):
         """Main simulation tick loop (16ms target = ~60 fps)."""
@@ -360,8 +407,7 @@ class EngAInRuntime:
             try:
                 # Same boundary as scene activation: a step never interleaves with a scene replacement.
                 with self.scene_manager.activation_lock:
-                    self.drain_commands()
-                    self.tick()
+                    self.tick(target_dt)
             except Exception as e:
                 print(f"[SIM] Simulation error: {e}")
                 traceback.print_exc()
@@ -377,14 +423,13 @@ class EngAInRuntime:
                 # If we fell behind, resync so we don't spiral.
                 next_frame = now
 
-    def _process_tick(self, tick: int):
-        """Process one simulation tick: run kernels, apply deltas."""
-        self.snapshot["world"]["time"] = tick * (1.0 / 60.0)
+    def _process_tick(self, tick: int, delta_time: float = 1.0 / 60.0):
+        """Process one simulation tick using the clock owner's elapsed time."""
+        self.snapshot["world"]["time"] = float(self.snapshot["world"].get("time", 0.0)) + delta_time
 
-        # Do NOT do command draining here if the loop (or pump) already calls drain_commands().
-        # Keep draining in exactly one place to avoid double-processing.
+        # The clock-owned _advance_one_tick drains commands exactly once before this body.
         # Run lightweight behaviors for non-kernel entities (Beach MVP)
-        self._process_lite_behaviors(tick)
+        self._process_lite_behaviors(tick, delta_time)
 
         # Run kernels if available
         if HAS_MR and HAS_SLICES:
@@ -396,8 +441,7 @@ class EngAInRuntime:
             if self.spatial:
                 try:
                     snapshot_in = {"spatial3d": self.snapshot.get("spatial", {})}
-                    # step_spatial3d(snapshot_in, deltas, dt)
-                    snapshot_out, accepted, alerts = step_spatial3d(snapshot_in, [], 1.0/60.0)
+                    snapshot_out, accepted, alerts = step_spatial3d(snapshot_in, [], delta_time)
                     
                     if isinstance(snapshot_out, dict) and "spatial3d" in snapshot_out:
                         self.snapshot["spatial"] = snapshot_out["spatial3d"]
@@ -435,7 +479,7 @@ class EngAInRuntime:
                     self.behavior.set_spatial_state(self.snapshot.get("spatial", {}))
                     self.behavior.set_perception_state(self.snapshot.get("perception", {}))
                     
-                    b_deltas, b_alerts = self.behavior.behavior_step(current_tick=tick, delta_time=1.0/60.0)
+                    b_deltas, b_alerts = self.behavior.behavior_step(current_tick=tick, delta_time=delta_time)
                     
                     # behavior_adapter returns Delta objects, convert to dicts
                     for d in b_deltas:
@@ -731,14 +775,14 @@ class EngAInRuntime:
 
     # ── Lite Behavior Engine (MVP) ───────────────────────────────
 
-    def _process_lite_behaviors(self, tick: int):
+    def _process_lite_behaviors(self, tick: int, delta_time: float = 1.0 / 60.0):
         """Simple movement and trigger logic for MVP entities."""
         scene = self.snapshot.get("scene")
         if not scene:
             return
 
         entities = self.snapshot.get("entities", {})
-        dt = 1.0 / 60.0 # Fixed step for simulation logic
+        dt = delta_time
         
         # 1. Update reveal triggers (Hidden -> Visible)
         player_pos = entities.get("player", {}).get("pos", [0, 0, 0])
@@ -841,43 +885,44 @@ class EngAInRuntime:
     # ── Snapshot export ──────────────────────────────────────────
 
     def get_snapshot(self) -> Dict[str, Any]:
-        """Get current snapshot wrapped in protocol envelope. Read-only.
+        """Get a consistent current snapshot wrapped in the protocol envelope.
 
         Event draining belongs to the HTTP consumers (/snapshot, /transforms),
         so observers such as GET /snapshot/peek do not consume client events.
         Stays zero-argument: sim_runtime's live-edit shim wraps it by signature.
         """
-        snapshot = copy.deepcopy(self.snapshot)
+        with self.state_lock:
+            snapshot = copy.deepcopy(self.snapshot)
 
-        tick = snapshot["world"]["time"]
+            tick = snapshot["world"]["time"]
 
-        # Include subsystem states
-        if self.combat:
-            try:
-                snapshot["combat"] = self.combat.get_all_state()
-            except AttributeError:
-                snapshot["combat"] = {}
+            # Include subsystem states
+            if self.combat:
+                try:
+                    snapshot["combat"] = self.combat.get_all_state()
+                except AttributeError:
+                    snapshot["combat"] = {}
 
-        if self.inventory:
-            try:
-                snapshot["inventory"] = self.inventory.get_all_state()
-            except AttributeError:
-                snapshot["inventory"] = {}
+            if self.inventory:
+                try:
+                    snapshot["inventory"] = self.inventory.get_all_state()
+                except AttributeError:
+                    snapshot["inventory"] = {}
 
-        if self.dialogue:
-            try:
-                snapshot["dialogue"] = self.dialogue.get_all_state()
-            except AttributeError:
-                snapshot["dialogue"] = {}
+            if self.dialogue:
+                try:
+                    snapshot["dialogue"] = self.dialogue.get_all_state()
+                except AttributeError:
+                    snapshot["dialogue"] = {}
 
-        return self.envelope.wrap_snapshot(snapshot, tick)
+            return self.envelope.wrap_snapshot(snapshot, tick)
 
     # ── Shutdown ─────────────────────────────────────────────────
 
     def shutdown(self):
-        """Signal simulation thread to stop and wait for it."""
+        """Signal an internal simulation thread to stop, if one exists."""
         self.running = False
-        if self.sim_thread.is_alive():
+        if self.sim_thread is not None and self.sim_thread.is_alive():
             self.sim_thread.join(timeout=3.0)
         print("[RUNTIME] Shutdown complete.")
 

@@ -22,11 +22,16 @@ import time
 import inspect
 import contextlib
 import sys
+import traceback
 from http.server import ThreadingHTTPServer
 
 from .runtime_core import EngAInRuntime
 from .http_handlers import RuntimeHTTPHandler
 from .environment_manager import environment_manager_from_env
+
+# PLACEHOLDER, NOT TUNED. Explicitly opt-in with --engionality-clock; do not
+# treat this stall cap as game balance or a canonical time policy.
+PLACEHOLDER_MAX_DELTA_TIME = 0.25
 
 try:
     _ROOT_FOR_SCENE_ID = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -74,10 +79,154 @@ def save_vault_config(config_path: str, vault_root: str, manifest_path: str, las
         print(f"[VAULT] Failed to save config: {e}")
 
 
-def main():
+def _parse_args(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--manifest", default=None, help="Path to engain_manifest.json")
-    args = ap.parse_args()
+    ap.add_argument(
+        "--engionality-clock",
+        action="store_true",
+        help="Opt in to Engionality's host loop; disables D18's internal 60 Hz thread.",
+    )
+    return ap.parse_args(argv)
+
+
+def _build_engain_runtime(engionality_clock: bool = False) -> EngAInRuntime:
+    """Preserve D18's internal-clock default; external mode is explicit opt-in."""
+    runtime = EngAInRuntime(auto_start_thread=not engionality_clock)
+    runtime.enginality_host_loop = None
+    runtime.clock_status_lock = threading.RLock()
+    runtime.clock_status = {
+        "mode": "engionality" if engionality_clock else "d18_internal",
+        "state": "starting" if engionality_clock else "running",
+        "running": not engionality_clock,
+        "ok": True,
+        "error": None,
+    }
+    runtime.enginality_clock_stop_requested = threading.Event()
+    return runtime
+
+
+def _update_clock_status(runtime, **updates):
+    lock = getattr(runtime, "clock_status_lock", None)
+    if lock is None:
+        runtime.clock_status_lock = threading.RLock()
+        lock = runtime.clock_status_lock
+    with lock:
+        status = getattr(runtime, "clock_status", None)
+        if not isinstance(status, dict):
+            status = {}
+            runtime.clock_status = status
+        status.update(updates)
+
+
+def _run_enginality_host_loop(d18_runtime, host_loop, stop_requested):
+    """Run the host loop and surface unexpected death to /health and stderr."""
+    try:
+        host_loop.run_forever()
+    except BaseException as exc:
+        _update_clock_status(
+            d18_runtime,
+            mode="engionality",
+            state="stopped",
+            running=False,
+            ok=False,
+            error=f"{type(exc).__name__}: {exc}",
+        )
+        print("[CLOCK] FATAL: host loop stopped", flush=True)
+        print(f"[CLOCK] FATAL DETAILS: {type(exc).__name__}: {exc}", flush=True)
+        traceback.print_exc()
+    else:
+        if stop_requested.is_set():
+            _update_clock_status(
+                d18_runtime,
+                mode="engionality",
+                state="stopped",
+                running=False,
+                ok=True,
+                error=None,
+            )
+        else:
+            _update_clock_status(
+                d18_runtime,
+                mode="engionality",
+                state="stopped",
+                running=False,
+                ok=False,
+                error="run_forever returned without a shutdown request",
+            )
+            print("[CLOCK] FATAL: host loop stopped", flush=True)
+
+
+def _start_enginality_clock(d18_runtime):
+    """Build and start the opt-in, non-persistent Enginality clock driver."""
+    from tier2.engionality.controlroom.bootstrap import InMemoryAnchorStore, build_runtime
+    from tier2.engionality.controlroom.host_loop import EnginalityHostLoop
+    from .enginality_clock_bridge import EnginalityClockBridge
+
+    # NOT A SAVE: in-memory only; state lost on exit. Persistence is deferred.
+    enginality_runtime = build_runtime(
+        with_performer=False,
+        with_logging_abi=False,
+        anchor_store=InMemoryAnchorStore(),
+    )
+    bridge = EnginalityClockBridge(d18_runtime)
+    host_loop = EnginalityHostLoop(
+        enginality_runtime,
+        max_delta_time=PLACEHOLDER_MAX_DELTA_TIME,
+        after_tick=bridge.after_enginality_tick,
+    )
+    # Expose the caller-controlled turn queue; this loop never invents turns.
+    d18_runtime.enginality_host_loop = host_loop
+    stop_requested = d18_runtime.enginality_clock_stop_requested
+    host_thread = threading.Thread(
+        target=_run_enginality_host_loop,
+        args=(d18_runtime, host_loop, stop_requested),
+        name="EnginalityHostLoop",
+        daemon=True,
+    )
+    host_thread.start()
+    if not host_loop.wait_until_running(timeout=3.0) or not host_thread.is_alive():
+        stop_requested.set()
+        host_loop.stop()
+        host_thread.join(timeout=3.0)
+        d18_runtime.enginality_host_loop = None
+        _update_clock_status(
+            d18_runtime,
+            mode="engionality",
+            state="stopped",
+            running=False,
+            ok=False,
+            error="Enginality host loop failed during startup",
+        )
+        raise RuntimeError("Enginality host loop did not enter its running state")
+    with d18_runtime.clock_status_lock:
+        # Never overwrite a FATAL recorded by a loop that died right after starting.
+        if d18_runtime.clock_status.get("state") == "starting":
+            _update_clock_status(
+                d18_runtime,
+                mode="engionality",
+                state="running",
+                running=True,
+                ok=True,
+                error=None,
+            )
+    return enginality_runtime, host_loop, host_thread
+
+
+def _clock_startup_line(engionality_clock: bool) -> str:
+    if not engionality_clock:
+        return "[CLOCK] ACTIVE: D18 internal 60 Hz (default; --engionality-clock not set)"
+    return (
+        "[CLOCK] ACTIVE: Engionality host loop; D18 internal 60 Hz thread OFF; "
+        f"PLACEHOLDER_MAX_DELTA_TIME={PLACEHOLDER_MAX_DELTA_TIME:.2f}s "
+        "(PLACEHOLDER, NOT TUNED); tick_rate_hz=60.0 "
+        "(ENGINEERING DEFAULT, NOT GAME TUNING); "
+        "Enginality store=IN-MEMORY, NOT A SAVE, state lost on exit"
+    )
+
+
+def main():
+    args = _parse_args()
     expected = _resolve_expected_root(args.manifest)
     here = os.path.realpath(os.getcwd())
     if not here.startswith(expected):
@@ -89,7 +238,7 @@ def main():
     print("  EngAIn Runtime Server")
     print("=" * 50)
 
-    runtime = EngAInRuntime()
+    runtime = _build_engain_runtime(args.engionality_clock)
     runtime.env_manager = environment_manager_from_env(mcp_url="http://127.0.0.1:8000")
     print(f"  Blender environment generation: "
           f"{'ON (opted in)' if runtime.env_manager else 'OFF (set ENGAIN_BLENDER_ENVIRONMENT=1 to opt in)'}")
@@ -109,9 +258,6 @@ def main():
     RuntimeHTTPHandler.activation_intake, _activation_reason = _compose_activation_intake()
     print(f"  [Activation] scene activation intake: {_activation_reason}")
 
-    # EngAInRuntime already owns its simulation loop.
-    # Do not start a second drain/tick pump here.
-
     _config_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".engain_config.json")
 
     ThreadingHTTPServer.allow_reuse_address = True
@@ -121,18 +267,33 @@ def main():
     # Stash config path on runtime so http_handlers can save on /vault/link
     runtime._config_path = _config_path
 
-    print(f"\nServer running on http://localhost:8080 THIS IS THE SIM_RUNTIME 1025PM WED. MARCH 4TH(Multi-threaded) ")
-    print("Press Ctrl+C to stop\n")
-
+    clock_runtime = None
+    clock_loop = None
+    clock_thread = None
     try:
+        if args.engionality_clock:
+            clock_runtime, clock_loop, clock_thread = _start_enginality_clock(runtime)
+        print(_clock_startup_line(args.engionality_clock))
+
+        print(f"\nServer running on http://localhost:8080 THIS IS THE SIM_RUNTIME 1025PM WED. MARCH 4TH(Multi-threaded) ")
+        print("Press Ctrl+C to stop\n")
         server.serve_forever()
     except KeyboardInterrupt:
         print("\nShutting down...")
     except Exception as e:
         print(f"\n[FATAL] {e}")
     finally:
+        if clock_loop is not None:
+            runtime.enginality_clock_stop_requested.set()
+            clock_loop.stop()
+        if clock_thread is not None:
+            clock_thread.join(timeout=3.0)
+            if clock_thread.is_alive():
+                print("[CLOCK] WARNING: Enginality host-loop thread did not stop within 3 seconds")
+        runtime.enginality_host_loop = None
         server.server_close()      # <-- releases port 8080 immediately
         runtime.shutdown()
+        # clock_runtime is intentionally in-memory only and owns no shutdown/persistence API.
         print("Port 8080 released. Goodbye!")
 
 

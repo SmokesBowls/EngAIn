@@ -25,6 +25,7 @@ for a production implementation without touching EnginalityRuntime.
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import os
@@ -64,6 +65,61 @@ _INITIAL_STATE: Dict[str, Any] = {
         "flags": {},
     },
 }
+
+
+# ---------------------------------------------------------------------------
+# InMemoryAnchorStore — explicit non-persistent runtime for opt-in clock mode
+# ---------------------------------------------------------------------------
+
+class InMemoryAnchorStore:
+    """NOT A SAVE: in-memory only; state is lost on process exit.
+
+    This store is used by the opt-in D18/Enginality clock host until an
+    authoritative save boundary is selected. It never writes files.
+    """
+
+    label = "IN-MEMORY — NOT A SAVE, state lost on exit"
+
+    def __init__(self, initial_state: Optional[Dict[str, Any]] = None) -> None:
+        state = copy.deepcopy(_INITIAL_STATE if initial_state is None else initial_state)
+        initial = Snapshot(
+            id="snap_init",
+            tick=0,
+            zon4d_state=state,
+            anchor_type="immutable",
+        )
+        initial = Snapshot(
+            id=initial.id,
+            tick=initial.tick,
+            zon4d_state=initial.zon4d_state,
+            hash32=self.compute_hash(initial),
+            anchor_type=initial.anchor_type,
+        )
+        self._initial_snapshot = initial
+        self._last_immutable = initial
+        self._snapshots = {initial.id: initial}
+
+    def load_initial_snapshot(self) -> Snapshot:
+        return copy.deepcopy(self._initial_snapshot)
+
+    def load_last_immutable_anchor(self) -> Snapshot:
+        return copy.deepcopy(self._last_immutable)
+
+    def compute_hash(self, snapshot: Snapshot) -> str:
+        payload = json.dumps(
+            {"id": snapshot.id, "tick": snapshot.tick, "state": snapshot.zon4d_state},
+            sort_keys=True,
+        ).encode("utf-8")
+        return hashlib.sha256(payload).hexdigest()[:32]
+
+    def append_snapshot(self, snapshot: Snapshot) -> None:
+        stored = copy.deepcopy(snapshot)
+        self._snapshots[stored.id] = stored
+        if stored.anchor_type == "immutable":
+            self._last_immutable = stored
+
+    def timeline_hash_ok(self) -> bool:
+        return True
 
 
 # ---------------------------------------------------------------------------
@@ -260,6 +316,7 @@ def build_runtime(
     config: Optional[Dict[str, Any]] = None,
     with_performer: bool = True,
     with_logging_abi: bool = True,
+    anchor_store: Optional[AnchorStore] = None,
 ) -> EnginalityRuntime:
     """
     Construct a fully wired EnginalityRuntime ready to tick.
@@ -269,6 +326,7 @@ def build_runtime(
         config:           Runtime config overrides (max_deltas_per_tick, etc.)
         with_performer:   Attach PerformerEngine (True by default).
         with_logging_abi: Attach LoggingPerformanceABI (True by default).
+        anchor_store:     Optional caller-provided AnchorStore. Do not combine with anchor_dir.
 
     Returns:
         EnginalityRuntime instance with all protocols satisfied.
@@ -281,7 +339,10 @@ def build_runtime(
     if config:
         _config.update(config)
 
-    anchor_store = SimpleAnchorStore(anchor_dir or _DEFAULT_ANCHOR_DIR)
+    if anchor_store is not None and anchor_dir is not None:
+        raise ValueError("pass either anchor_store or anchor_dir, not both")
+    if anchor_store is None:
+        anchor_store = SimpleAnchorStore(anchor_dir or _DEFAULT_ANCHOR_DIR)
     ap_engine = SimpleAPEngine()
     zon4d_kernel = SimpleZON4DKernel()
     performer = PerformerEngine() if with_performer else None
@@ -297,7 +358,8 @@ def build_runtime(
     )
 
     print("[bootstrap] EnginalityRuntime ready")
-    print(f"[bootstrap] AnchorStore: {anchor_store.anchor_dir}")
+    store_label = getattr(anchor_store, "label", None) or str(anchor_store.anchor_dir)
+    print(f"[bootstrap] AnchorStore: {store_label}")
     print(f"[bootstrap] PerformerEngine: {'attached' if performer else 'detached'}")
     return runtime
 

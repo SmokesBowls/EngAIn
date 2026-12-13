@@ -105,3 +105,21 @@ Effect: Runs Engionality's tick loop in memory: hit + bleeding (seconds), potion
 bandage (stops bleeding), frostbite (turns, ends after 2). All numbers are PLACEHOLDER test values.
 Output: 4 tests, OK. Anchor files go to a temp dir that is deleted afterwards.
 Changes: nothing.
+
+Runtime — start on the Engionality clock (opt-in; default is still D18's own 60 Hz clock)
+Working directory:
+
+cd /home/mytruelove/Desktop/burdens_of_a_forgotten_past/EngAIn
+
+python3 -m tier2.godotsim.sim_runtime --engionality-clock
+///
+Effect: Starts the runtime on port 8080 with Engionality's host loop as the only clock (D18's
+60 Hz thread is not started). Startup prints a [CLOCK] ACTIVE line naming the clock; the 0.25 s
+stall cap is PLACEHOLDER, NOT TUNED; Engionality state is IN-MEMORY, NOT A SAVE. If the clock
+dies, the log shows [CLOCK] FATAL and GET /health returns ok:false with the error.
+Check: curl -sS http://127.0.0.1:8080/health   (look for "clock": {... "state": "running"})
+Stop: Ctrl+C (releases port 8080).
+Changes: nothing on disk.
+
+Clock tests:
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tier2.engionality.tests.test_host_loop tier2.godotsim.test_enginality_clock_bridge tier2.godotsim.test_sim_runtime_clock_flag tier2.godotsim.test_clock_health_failure -v
