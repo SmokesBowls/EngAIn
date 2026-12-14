@@ -11,6 +11,8 @@ import os
 import sys
 import threading
 
+from tier1.engainos.authority import canon_locks
+
 if TYPE_CHECKING:
     from runtime_core import EngAInRuntime
 
@@ -64,6 +66,21 @@ class SceneActivationConflict(Exception):
         self.active_scene_activation = active
 
 
+class CanonLockRefusal(SceneActivationConflict):
+    """A scene write refused by the canon-lock guard; callers already turn conflicts into 409s."""
+
+
+def _claims_canon(doc: Dict[str, Any]) -> bool:
+    """A scene document declaring itself canon/FINALIZED. Documents cannot self-declare canon."""
+    for d in (doc, doc.get("metadata") if isinstance(doc.get("metadata"), dict) else {}):
+        for key in ("reality_mode", "mode"):
+            if isinstance(d.get(key), str) and d[key].strip().upper() == "FINALIZED":
+                return True
+        if d.get("canon") is True or d.get("canonical") is True:
+            return True
+    return False
+
+
 class SceneManager:
     """
     Manages scene loading, entity extraction, and interactive commands.
@@ -86,6 +103,15 @@ class SceneManager:
         # each drain+tick, so a tick never sees a half-replaced scene. Reentrant because queued
         # scene commands run inside the loop's hold. Nothing else is acquired while it is held.
         self.activation_lock = threading.RLock()
+        # Canon locks are read once; the runtime never writes them. Missing/invalid = refuse all scene writes.
+        try:
+            self.canon_locks = canon_locks.identities(canon_locks.load(canon_locks.LOCKS_PATH))
+            self.canon_locks_error: Optional[str] = None
+            print(f"[CANON_LOCKS] {len(self.canon_locks)} lock(s) from {canon_locks.LOCKS_PATH}")
+        except canon_locks.CanonLockError as exc:
+            self.canon_locks = None
+            self.canon_locks_error = str(exc)
+            print(f"[CANON_LOCKS] FATAL: {exc}; every scene load will be refused")
 
     # ── Activation precondition ──────────────────────────────────
 
@@ -179,6 +205,13 @@ class SceneManager:
             norm["environment"] = {}
 
         with self.activation_lock:
+            # Canon-lock guard: the one point every scene write passes (HTTP load/activate, queued, vault).
+            if self.canon_locks is None:
+                raise CanonLockRefusal("canon_locks_unavailable", self.current_activation())
+            # Matching a document to a lock needs source provenance, which no scene document carries
+            # yet (Gen2 delivery task); until then a canon claim can never be backed by a lock.
+            if _claims_canon(scene_doc):
+                raise CanonLockRefusal("canon_claim_without_lock", self.current_activation())
             if activate:
                 self._require_expected_activation(expected_activation)
             else:

@@ -559,6 +559,6 @@ Records gaps between the two precedence axes; it changes neither side.
 | Engionality ZON4D loop enforces AP accept/reject (`TIER2_PRODUCTION_MAP.md:129-141`, `handshakes/THE_SYSTEM_TO_ENGAINOS_COMPILATION_HANDSHAKE.md:49`) | Loop dormant; AP step stubbed | open |
 | AP governs world mutation (AGENTS.md, ENGAINOS_AUTHORITY_MAP.md) | Partial on 2 routes; 5 ungoverned mutation paths (§11.3) | open |
 | ap/0.1 runtime_mutation registry | Registry directory absent in repo | open |
-| `AUTHORITY_TIER_SPEC_v1.md`, `empire_agent_gateway.py`, `runtime_api.py` listed in AGENTS.md | Not in repo | open |
+| `AUTHORITY_TIER_SPEC_v1.md`, `empire_agent_gateway.py`, `runtime_api.py` listed in AGENTS.md | Spec restored verbatim 2026-12-14 to `tier1/engainos/docs/architecture/` from `c0b6bc6a^` (sha256 5b276e8c…); the two .py files still not in repo | partly closed |
 | launch_engine core-law files under `godotengain/engainos/core/` (AGENTS.md) | Checks `tier1/engainos/bridgeroom/*`; `godotengain/` absent | open |
 | Single narrative source for runtime scenes (implied by pipeline docs) | Two extractors, different consumers | UNRESOLVED (§11.4) |
