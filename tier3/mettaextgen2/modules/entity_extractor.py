@@ -32,15 +32,24 @@ post_quote) needs evidence beyond its capital. In order:
   (d) chapter_corroboration: a single word used mid-sentence elsewhere in the
       chapter's prose (context line recorded; no span outside the scene).
 Otherwise the group is rejected (reason "initial_capital_only").
+
+Manuscript case counts (v0.3, optional, from the Lexicon ledger): a word written in
+lowercase in most of its uses across the whole manuscript is a common word, not a
+name. Leading sentence/quote-initial common words are dropped from a group
+("Defeated Federation" -> "Federation"); a single common word is rejected (reason
+"common_word_in_manuscript"). Without a ledger, behaviour is v0.2.
 """
 
 from __future__ import annotations
 
 import re
 from collections import defaultdict
-from typing import Dict, List, Set
+from typing import Dict, List, Optional, Set
 
-from ..lib.annotations import Annotation, AnnotationView, Module, ModuleOutput, NewAnnotation, SceneInput
+from tier3.lexicon.manuscript import lexicon_word, lowercase_share
+
+from ..lib.annotations import (Annotation, AnnotationView, Diagnostic, Module, ModuleOutput, NewAnnotation,
+                                 SceneInput)
 from ..lib.source import SourceDocument
 from .linguistic_annotator import chapter_context
 
@@ -51,15 +60,39 @@ def _norm(word: str) -> str:
     return word.replace("’", "'").lower()
 
 
+# Share of lowercase uses at or above which a word is common. Measured on the full Downloads
+# manuscript 2026-12-14: names 0.00-0.04 (Geralt, Kael, Harbinger); dual-use names 0.40-0.53
+# (Applicator, Earth, Five); false names 0.80-0.97 (can, feel, found, consciousness).
+COMMON_WORD_LOWERCASE_SHARE = 0.75
+
+
 class EntityExtractor(Module):
     name = "entity_extractor"
-    version = "0.2.0"
+    version = "0.3.0"
     implementation_kind = "rules"
     requires = frozenset({"token", "sentence", "metadata_constraint", "predication", "attribution_frame"})
     produces = frozenset({"entity_mention", "entity_rejection"})
 
+    def __init__(self, manuscript_counts: Optional[Dict[str, int]] = None, ledger_id: Optional[str] = None):
+        self.manuscript_counts = manuscript_counts
+        self.ledger_id = ledger_id
+
+    def _common(self, surface: str) -> bool:
+        share = lowercase_share(lexicon_word(surface), self.manuscript_counts)
+        return share is not None and share >= COMMON_WORD_LOWERCASE_SHARE
+
+    def _drop_common_words(self, group: List[Annotation]) -> List[Annotation]:
+        while group and group[0].value["capitalization_reason"] != "proper_candidate" \
+                and self._common(group[0].value["surface"]):
+            group = group[1:]
+        if len(group) == 1 and self._common(group[0].value["surface"]):
+            return []
+        return group
+
     def run(self, doc: SourceDocument, scene: SceneInput, view: AnnotationView) -> ModuleOutput:
         out = ModuleOutput()
+        if self.manuscript_counts is not None:
+            out.diagnostics.append(Diagnostic("info", f"manuscript case counts from Lexicon ledger {self.ledger_id}"))
         context = chapter_context(doc)
         speakers = {f.value["speaker_span"].char_start for f in view.by_kind("attribution_frame")
                     if f.value["speaker_kind"] == "name"}
@@ -79,6 +112,14 @@ class EntityExtractor(Module):
                            if t.value["capitalization_reason"] == "proper_candidate" and not t.value["closed_class"]}
 
         for group in self._groups(doc, tokens):
+            if self.manuscript_counts is not None:
+                kept = self._drop_common_words(group)
+                if not kept:
+                    out.annotations.append(NewAnnotation(
+                        "entity_rejection", doc.span(group[0].span.char_start, group[-1].span.char_end),
+                        {"surface": " ".join(t.value["surface"] for t in group), "reason": "common_word_in_manuscript"}))
+                    continue
+                group = kept
             words = [t.value["surface"] for t in group]
             surface = " ".join(words)
             span = doc.span(group[0].span.char_start, group[-1].span.char_end)

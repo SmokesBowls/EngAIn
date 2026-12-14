@@ -123,3 +123,27 @@ Changes: nothing on disk.
 
 Clock tests:
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tier2.engionality.tests.test_host_loop tier2.godotsim.test_enginality_clock_bridge tier2.godotsim.test_sim_runtime_clock_flag tier2.godotsim.test_clock_health_failure -v
+
+///
+EngAIn — Lexicon: build or extend the manuscript ledger
+Working directory:
+
+cd ~/Desktop/burdens_of_a_forgotten_past/EngAIn
+
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier3.lexicon.manuscript ~/Downloads/obsidianburdenNov25 \
+  --out <ledger-dir> --exclusions tier3/lexicon/config/obsidianburdenNov25.exclusions.json
+///
+Effect: Gives every word and punctuation mark in the manuscript an ID (one shared counter, first
+appearance order) and numbers each occurrence per chapter. Chapters are keyed by book title +
+chapter title, so renumbering never changes a key. If <ledger-dir> already has a vocab.json, existing
+IDs are kept and only new words are added at the end ("mode": "append").
+Output: one JSON summary line. In <ledger-dir>: vocab.json, counts.tsv (manuscript-wide count per ID),
+manifest.json (token-stream hash, per-chapter sha256, history of earlier runs),
+chapters/<book>/<chapter>/occurrences.tsv + anomalies.json (unclosed quotes etc., never repaired).
+Changes: only <ledger-dir>. If any chapter fails, nothing is written.
+Tests: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m unittest tier3.lexicon.tests.test_lexicon -v
+
+Gen2 with the ledger (common words like "Can't"/"Feel" stop being read as names):
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier3.mettaextgen2.orchestrator --chapter-id <id> \
+  --scene-id <id> --chapterroom-root <root> --lexicon-ledger <ledger-dir> --output <file>
+///

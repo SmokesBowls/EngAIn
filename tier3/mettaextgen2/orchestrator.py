@@ -9,6 +9,7 @@ Usage (from repo root, PYTHONPATH=.):
       --chapter-id chapter.book009.048_the_ledger_born \\
       --scene-id scene.book009.048_the_ledger_born.scene005 \\
       [--chapterroom-root tier3/mettaext/stageroom/output/chapterroom] [--output FILE]
+      [--lexicon-ledger DIR]
 
 Without --output the artifact is printed to stdout. Gen2 never dispatches,
 never requests admission, and never writes outside --output.
@@ -21,7 +22,9 @@ import json
 import sys
 import traceback
 from pathlib import Path
-from typing import Dict, List, Sequence
+from typing import Dict, List, Optional, Sequence
+
+from tier3.lexicon.manuscript import load_counts
 
 from .lib.annotations import AnnotationStore, Module
 from .modules import source_loader
@@ -37,8 +40,11 @@ from .modules.scene_segmenter import SceneSegmenter
 DEFAULT_CHAPTERROOM_ROOT = Path(__file__).resolve().parents[1] / "mettaext" / "stageroom" / "output" / "chapterroom"
 
 
-def default_modules() -> List[Module]:
-    return [SceneSegmenter(), MetadataReader(), LinguisticAnnotator(), EntityExtractor(),
+def default_modules(lexicon_ledger: Optional[Path] = None) -> List[Module]:
+    counts = load_counts(lexicon_ledger) if lexicon_ledger else None
+    ledger_id = (json.loads((lexicon_ledger / "manifest.json").read_text(encoding="utf-8"))["token_stream_sha256"][:12]
+                 if lexicon_ledger else None)
+    return [SceneSegmenter(), MetadataReader(), LinguisticAnnotator(), EntityExtractor(counts, ledger_id),
             PresenceDetector(), Reconciler(), DialogueExtractor()]
 
 
@@ -98,9 +104,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--scene-id", required=True)
     parser.add_argument("--chapterroom-root", type=Path, default=DEFAULT_CHAPTERROOM_ROOT)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--lexicon-ledger", type=Path,
+                        help="Lexicon ledger dir (tier3.lexicon.manuscript); enables manuscript case counts")
     args = parser.parse_args(argv)
     try:
-        artifact = run_scene(args.chapterroom_root, args.chapter_id, args.scene_id)
+        artifact = run_scene(args.chapterroom_root, args.chapter_id, args.scene_id,
+                             default_modules(args.lexicon_ledger))
     except (source_loader.SourceLoadError, AssemblyError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

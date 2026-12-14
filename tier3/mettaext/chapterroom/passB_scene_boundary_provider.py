@@ -236,6 +236,9 @@ def split_by_scene_tags(lines: List[str]) -> List[Tuple[int, int, str]]:
     return chunks
 
 
+_PREAMBLE_HEADER = re.compile(r"^(book\s+\d+|chapter\s+\d+.*|~~~.*~~~+|#(?!#).*|=>.*)$", re.IGNORECASE)
+
+
 def split_by_markdown_headings(lines: List[str]) -> List[Tuple[int, int, str]]:
     heading_lines = [
         i for i, line in enumerate(lines)
@@ -245,6 +248,11 @@ def split_by_markdown_headings(lines: List[str]) -> List[Tuple[int, int, str]]:
         return []
 
     chunks: List[Tuple[int, int, str]] = []
+    # Prose before the first heading is a scene of its own (e.g. 030's "The Confidence");
+    # a preamble of only chapter-title lines or "=>" markers is not.
+    preamble = lines[:heading_lines[0]]
+    if any(line.strip() and not _PREAMBLE_HEADER.match(line.strip()) for line in preamble):
+        chunks.append((1, heading_lines[0], clean_scene_text(preamble)))
     for pos, heading_idx in enumerate(heading_lines):
         start = heading_idx
         end = heading_lines[pos + 1] if pos + 1 < len(heading_lines) else len(lines)
