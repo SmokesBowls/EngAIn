@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# git-push — commit and push every repo listed in git-push.repos, with one message.
+#
+#   ./git-push "what changed"     show the plan for every repo, ask once, then commit + push
+#   ./git-push --check            show the plan only; changes nothing
+#   ./git-push --yes "message"    no question (for scripts / the start button later)
+#
+# Every repo ends as OK, NOTHING (clean and pushed) or ERROR with the reason. A repo with an error is
+# skipped and the others still run; the exit code is 1 if any repo had an error.
+# Never pulls, merges, rebases or force-pushes: a repo whose GitHub copy is ahead is reported, not fixed.
+
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LIST="${GIT_PUSH_LIST:-$HERE/git-push.repos}"  # override only for tests
+MAX_MB=95   # GitHub refuses files over 100 MB
+SECRET_RE='(^|/)(\.env(\..*)?|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p12|pfx)|[^/]*-token|credentials\.json|\.bridge-token)$'
+
+check_only=0; ask=1; msg=""
+for a in "$@"; do
+  case "$a" in
+    --check) check_only=1 ;;
+    --yes)   ask=0 ;;
+    -h|--help) sed -n '2,11p' "$0"; exit 0 ;;
+    *) msg="$a" ;;
+  esac
+done
+[ -n "$msg" ] || msg="sync $(date '+%Y-%m-%d %H:%M')"
+[ -f "$LIST" ] || { echo "ERROR: repo list not found: $LIST"; exit 1; }
+
+# ── read the list ──────────────────────────────────────────────
+repos=()
+while IFS= read -r line || [ -n "$line" ]; do
+  line="${line#"${line%%[![:space:]]*}"}"; line="${line%"${line##*[![:space:]]}"}"
+  [ -z "$line" ] || [ "${line:0:1}" = "#" ] && continue
+  line="${line/#\~/$HOME}"
+  if [ "${line: -2}" = "/*" ]; then
+    for d in "${line%/\*}"/*/; do [ -e "$d.git" ] && repos+=("${d%/}"); done
+  else
+    repos+=("$line")
+  fi
+done < "$LIST"
+
+declare -A status reason target seen
+ok=(); planned=()
+
+# ── plan: find every problem before anything is committed ──────
+for r in "${repos[@]}"; do
+  name="$r"
+  if [ ! -d "$r" ]; then status[$name]=ERROR; reason[$name]="folder not found"; continue; fi
+  if ! git -C "$r" rev-parse --git-dir >/dev/null 2>&1; then status[$name]=ERROR; reason[$name]="not a git repo"; continue; fi
+  gd="$(git -C "$r" rev-parse --git-dir)"; [ "${gd:0:1}" = "/" ] || gd="$r/$gd"
+  if [ -e "$gd/MERGE_HEAD" ] || [ -d "$gd/rebase-merge" ] || [ -d "$gd/rebase-apply" ]; then
+    status[$name]=ERROR; reason[$name]="a merge or rebase is in progress; finish it by hand"; continue; fi
+  branch="$(git -C "$r" branch --show-current)"
+  if [ -z "$branch" ]; then status[$name]=ERROR; reason[$name]="not on a branch (detached HEAD)"; continue; fi
+  if ! git -C "$r" remote get-url origin >/dev/null 2>&1; then
+    status[$name]=ERROR; reason[$name]="no GitHub remote (origin); create the GitHub repo and add it"; continue; fi
+  key="$(git -C "$r" remote get-url origin) $branch"
+  if [ -n "${seen[$key]:-}" ]; then
+    status[$name]=ERROR; reason[$name]="pushes to the same GitHub repo+branch as ${seen[$key]}; keep only one in the list"
+    status[${seen[$key]}]=ERROR; reason[${seen[$key]}]="pushes to the same GitHub repo+branch as $name; keep only one in the list"
+    continue
+  fi
+  seen[$key]="$name"; target[$name]="$key"
+  changed=$(git -C "$r" status --porcelain | wc -l)
+  ahead=$(git -C "$r" rev-list --count '@{u}..HEAD' 2>/dev/null || echo new)
+  if [ "$changed" -eq 0 ] && [ "$ahead" = 0 ]; then
+    status[$name]=NOTHING; reason[$name]="branch $branch: clean and already pushed"; continue; fi
+  status[$name]=PLAN; reason[$name]="branch $branch: $changed changed file(s), unpushed commits: $ahead"
+done
+
+for r in "${repos[@]}"; do [ "${status[$r]}" = PLAN ] && planned+=("$r"); done
+echo "Commit message: $msg"
+echo
+for r in "${repos[@]}"; do printf '  %-6s %s\n         %s\n' "${status[$r]}" "$r" "${reason[$r]}"; done
+echo
+if [ "$check_only" = 1 ]; then echo "(--check: nothing changed)"; exit 0; fi
+if [ ${#planned[@]} -eq 0 ]; then
+  echo "Nothing to push."; for r in "${repos[@]}"; do [ "${status[$r]}" = ERROR ] && exit 1; done; exit 0; fi
+if [ "$ask" = 1 ]; then
+  read -r -p "Commit and push the ${#planned[@]} repo(s) marked PLAN? [y/N] " yn
+  [ "$yn" = y ] || [ "$yn" = Y ] || { echo "Stopped; nothing changed."; exit 0; }
+fi
+
+# ── run ─────────────────────────────────────────────────────────
+for r in "${planned[@]}"; do
+  echo "── $r"
+  if [ -n "$(git -C "$r" status --porcelain)" ]; then
+    if ! out=$(git -C "$r" add -A 2>&1); then status[$r]=ERROR; reason[$r]="git add failed: $out"; continue; fi
+    staged="$(git -C "$r" diff --cached --name-only --diff-filter=AM)"
+    bad="$(printf '%s\n' "$staged" | grep -E "$SECRET_RE")"
+    big=""
+    while IFS= read -r f; do
+      [ -n "$f" ] && [ -f "$r/$f" ] && [ "$(stat -c %s "$r/$f")" -gt $((MAX_MB*1024*1024)) ] && big+="$f "
+    done <<< "$staged"
+    if [ -n "$bad" ] || [ -n "$big" ]; then
+      git -C "$r" reset -q
+      status[$r]=ERROR
+      reason[$r]="refused to commit: ${bad:+possible secrets: $(echo $bad)} ${big:+files over ${MAX_MB} MB: $big}(add them to .gitignore or remove them)"
+      continue
+    fi
+    if ! out=$(git -C "$r" commit -q -m "$msg" 2>&1); then status[$r]=ERROR; reason[$r]="commit failed: $out"; continue; fi
+  fi
+  if ! out=$(git -C "$r" push -u origin "$(git -C "$r" branch --show-current)" 2>&1); then
+    status[$r]=ERROR
+    if grep -qE "rejected|fetch first|non-fast-forward" <<< "$out"; then
+      reason[$r]="GitHub has commits you don't (committed locally, not pushed). Run git pull in this folder, then ./git-push again"
+    else
+      reason[$r]="push failed: $(tail -2 <<< "$out" | tr '\n' ' ')"
+    fi
+    continue
+  fi
+  status[$r]=OK; reason[$r]="pushed ${target[$r]}"
+done
+
+# ── summary ─────────────────────────────────────────────────────
+echo; echo "Summary:"
+errors=0
+for r in "${repos[@]}"; do
+  s="${status[$r]}"; [ "$s" = PLAN ] && s=OK
+  [ "$s" = ERROR ] && errors=$((errors+1))
+  printf '  %-6s %s\n         %s\n' "$s" "$r" "${reason[$r]}"
+done
+echo
+[ $errors -eq 0 ] && { echo "All done."; exit 0; }
+echo "$errors repo(s) had errors (listed above). The others were pushed."
+exit 1

@@ -1,0 +1,31 @@
+# Repos that ./git-push commits and pushes, one folder per line.
+# - Lines starting with # are ignored; spaces in paths are fine; ~ means your home folder.
+# - A line ending in /* means every git repo directly inside that folder.
+# - Two entries that push to the same GitHub repo and branch are refused (old copies of EngAIn
+#   etc. exist on the data drive; only the live checkout belongs here).
+
+# EngAIn (this repo)
+~/Desktop/burdens_of_a_forgotten_past/EngAIn
+~/Desktop/burdens_of_a_forgotten_past/trixel3.2d
+
+# Ob-Scene projects
+/mnt/data-drive/Ob-Scene-EngAIn/devvm-projects/engain-chapter-selector
+/mnt/data-drive/Ob-Scene-EngAIn/godot-dream
+/mnt/data-drive/Ob-Scene-EngAIn/godot-dream-codex-binding
+/mnt/data-drive/Ob-Scene-EngAIn/godot_engain_3d_avatar
+/mnt/data-drive/Ob-Scene-EngAIn/godot_engain_3d_avatar_configurable
+/mnt/data-drive/Ob-Scene-EngAIn/ob-scene-workspace
+/mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
+
+# Other repos found 2026-12-14 that push to your GitHub. Remove the # to include one.
+# /mnt/data-drive/EngAIn_Recovery
+# /mnt/data-drive/projects/code_atlas
+# /mnt/data-drive/projects/entry_point
+# /mnt/data-drive/projects/engain_avatar
+# /mnt/data-drive/projects/godotollama
+# /mnt/data-drive/projects/onceaponatime
+# /mnt/data-drive/projects/unfaulted
+# /mnt/data-drive/retired ideas/unclelore
+# /mnt/data-drive/retired ideas/mrlore-audit
+# /mnt/data-drive/audits/godot-dream-audit
+# /mnt/data-drive/audits/engain-avatar-audit

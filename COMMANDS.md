@@ -181,3 +181,33 @@ canon/FINALIZED is refused (409 canon_claim_without_lock) until scenes carry sou
 Changes: add/amend/unlock change only CANON_LOCKS_V1.json; scenes/check change nothing.
 Tests: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m unittest tier1.engainos.tests.test_canon_lock_cli tier2.godotsim.test_canon_lock_guard
 ///
+
+///
+Ob-Scene — Check every project folder for git status at once (read-only)
+Working directory: any
+
+for d in /mnt/data-drive/Ob-Scene-EngAIn/*/ /mnt/data-drive/Ob-Scene-EngAIn/devvm-projects/*/; do if [ -e "$d.git" ]; then echo "$(basename "$d") | $(git -C "$d" branch --show-current) | changed=$(git -C "$d" status --porcelain | wc -l) | unpushed=$(git -C "$d" rev-list --count @{u}..HEAD 2>/dev/null || echo no-upstream)"; fi; done
+///
+Effect: one line per folder that is a git repo: branch, number of uncommitted files, commits not yet
+pushed. Folders without git are skipped silently. Changes nothing.
+///
+
+///
+All repos — commit and push everything with one command
+Working directory:
+
+cd ~/Desktop/burdens_of_a_forgotten_past/EngAIn
+
+./git-push --check                 # show what would happen; changes nothing
+./git-push "what changed"          # show the plan, ask once, then commit + push every repo
+./git-push --yes "what changed"    # same, without the question
+///
+Effect: goes through every repo listed in git-push.repos (EngAIn root; one folder per line, # to
+disable, a line ending in /* = every repo inside that folder). Each repo ends as OK, NOTHING or
+ERROR with the reason; the others still run; exit 1 if any error.
+Refuses (and leaves uncommitted): possible secret files (.env, *.key, *.pem, id_rsa, *-token,
+credentials.json), files over 95 MB, a repo with no GitHub remote, two list entries pushing to the
+same GitHub repo+branch, a merge/rebase in progress, detached HEAD. Never pulls, merges or
+force-pushes: if GitHub has newer commits it says so and you run git pull there.
+Changes: git add -A + commit + push in each repo marked PLAN.
+///
