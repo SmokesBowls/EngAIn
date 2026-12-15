@@ -201,6 +201,8 @@ cd ~/Desktop/burdens_of_a_forgotten_past/EngAIn
 ./git-push --check                 # show what would happen; changes nothing
 ./git-push "what changed"          # show the plan, ask once, then commit + push every repo
 ./git-push --yes "what changed"    # same, without the question
+Installed globally: ~/.local/bin/git-push is a link to this script, so `git-push ...` (no ./) works
+from any folder. If the link goes missing: ln -s ~/Desktop/burdens_of_a_forgotten_past/EngAIn/git-push ~/.local/bin/git-push
 ///
 Effect: goes through every repo listed in git-push.repos (EngAIn root; one folder per line, # to
 disable, a line ending in /* = every repo inside that folder). Each repo ends as OK, NOTHING or

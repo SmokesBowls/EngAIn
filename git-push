@@ -4,13 +4,14 @@
 #   ./git-push "what changed"     show the plan for every repo, ask once, then commit + push
 #   ./git-push --check            show the plan only; changes nothing
 #   ./git-push --yes "message"    no question (for scripts / the start button later)
+#   (installed globally as ~/.local/bin/git-push -> this file, so it also works without ./ from any folder)
 #
 # Every repo ends as OK, NOTHING (clean and pushed) or ERROR with the reason. A repo with an error is
 # skipped and the others still run; the exit code is 1 if any repo had an error.
 # Never pulls, merges, rebases or force-pushes: a repo whose GitHub copy is ahead is reported, not fixed.
 
 set -u
-HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+HERE="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"  # real EngAIn root, even when run through ~/.local/bin/git-push
 LIST="${GIT_PUSH_LIST:-$HERE/git-push.repos}"  # override only for tests
 MAX_MB=95   # GitHub refuses files over 100 MB
 SECRET_RE='(^|/)(\.env(\..*)?|id_(rsa|ed25519|ecdsa)[^/]*|[^/]*\.(pem|key|p12|pfx)|[^/]*-token|credentials\.json|\.bridge-token)$'
