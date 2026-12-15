@@ -31,7 +31,7 @@ Last updated: 2026-11-25. Branch `main`. This file records facts; update it when
 | Cartographer: entity layout (PGT→m basis), terrain metric grant | `tier2/cartographer/layoutroom/{topology_metric_layout_solver,terrain_metric_solver}.py` | `b42860c7`, `ca9c425c` |
 | WorldField: declared elevation → nucleus → grid facts | `tier2/worldfield/trixel_world_adapter.py::field_from_elevation_grid`, `grid_facts_emitter.py` | `955f5b58` |
 | Catalog candidate → runtime doc | 8765 `GET /load_scene?catalog_id=` (`StageroomSceneResolver.load_catalog_scene`) | `5cbbfc69` |
-| Runtime activation (stamp-protected) | 8080 `POST /scene/load` (legacy, unsigned) and `POST /scene/activate` (signed, flag `ENGAIN_SCENE_ACTIVATION_AUTH=1`) | `ba243bac`, `1f340fbd` |
+| Runtime activation (stamp-protected) | 8080 `POST /scene/activate` (signed; unsigned `/scene/load` retired 2026-12-14), flag `ENGAIN_SCENE_ACTIVATION_AUTH=1`) | `ba243bac`, `1f340fbd` |
 | Request assembly (bound to provider hashes) | `tier1/engainos/bridgeroom/trixel32d_request_assembler.py::assemble_bound_surface_request` | `b0a201cc` |
 | Live Trixel route (build/consume, one-time grants) | `tier1/engainos/bridgeroom/trixel32d_live_route.py`, flag `TRIXEL32D_LIVE_ROUTE=1`; declarations `tier1/engainos/authority/scene_truth/<scene_id>.json` | `e06cb110` |
 | Trixel construction | `../trixel3.2d/tools/consume_trixel32d_request_drop.py` (subprocess, file drops) | unchanged |
@@ -42,7 +42,7 @@ Receipts for each operation: `docs/integration_receipts/` (OP_A…OP_I, H02, H03
 ## Production policy files (all deny-all)
 
 - `tier1/engainos/authority/TRIXEL32D_LIVE_CLIENT_POLICY_V1.json` — `clients: {}`
-- `tier1/engainos/authority/SCENE_ACTIVATION_CLIENT_POLICY_V1.json` — `clients: {}`
+- `tier1/engainos/authority/SCENE_ACTIVATION_CLIENT_POLICY_V1.json` — `engain-chapter-selector` (activate) since 2026-12-14
 - `tier1/engainos/authority/scene_truth/` — README only, no scene declarations
 
 ## Local, uncommitted state (operator data, not code)

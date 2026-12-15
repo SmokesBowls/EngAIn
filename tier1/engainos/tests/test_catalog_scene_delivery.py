@@ -163,10 +163,11 @@ class CatalogSceneDeliveryTest(unittest.TestCase):
 
     # -- consumers ----------------------------------------------------------
 
-    def test_delivered_scene_satisfies_the_godotsim_scene_load_contract(self):
+    def test_delivered_scene_satisfies_the_godotsim_scene_activation_contract(self):
         from tier2.godotsim import sim_runtime
         from tier2.godotsim.http_handlers import RuntimeHTTPHandler
         from tier2.godotsim.runtime_core import EngAInRuntime
+        from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
         runtime = EngAInRuntime()  # isolated; env_manager unset, so no Blender
         saved = getattr(RuntimeHTTPHandler, "runtime", None)
@@ -177,13 +178,9 @@ class CatalogSceneDeliveryTest(unittest.TestCase):
         base = f"http://127.0.0.1:{server.server_address[1]}"
         try:
             packet = self._deliver()
-            body = json.dumps({"scene": packet, "reality_mode": "DRAFT", "actor_authority_tier": 2,
-                               "actor_id": "t03r2-test", "source_system": "t03r2-test"}).encode()
-            req = urllib.request.Request(base + "/scene/load", data=body, method="POST",
-                                         headers={"Content-Type": "application/json"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                loaded = json.loads(resp.read())
-            self.assertEqual(loaded["status"], "loaded")
+            with signed_activation():
+                status, loaded = activate(base, packet, None)
+            self.assertEqual((status, loaded["status"]), (200, "loaded"), loaded)
             with urllib.request.urlopen(base + "/snapshot/peek", timeout=30) as resp:
                 payload = json.loads(resp.read()).get("payload")
             self.assertEqual(payload["scene_activation"]["scene_id"], loaded["scene_id"])

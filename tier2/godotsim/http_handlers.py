@@ -189,6 +189,10 @@ class RuntimeHTTPHandler(BaseHTTPRequestHandler):
             return self._handle_presentation_observation()
         if self.path == "/scene/activate":
             return self._handle_scene_activate()
+        if self.path == "/scene/load":
+            # D18 (owner, 2026-12-14): unsigned loads took actor, tier and mode from the body. Refused unread.
+            return self._send_json(410, {"type": "error", "error": "route_retired",
+                                         "message": "POST /scene/load is retired; use signed POST /scene/activate"})
         content_length = int(self.headers.get("Content-Length", 0))
         body_raw = self.rfile.read(content_length)
         print(f"[HTTP POST] {self.path} ({len(body_raw)} bytes)")
@@ -205,8 +209,6 @@ class RuntimeHTTPHandler(BaseHTTPRequestHandler):
             def _dispatch_and_respond():
                 if self.path == "/command":
                     return self._handle_command(body)
-                elif self.path == "/scene/load":
-                    return self._handle_scene_load(body)
                 elif self.path == "/vault/link":
                     return self._handle_vault_link(body)
                 elif self.path == "/world/sync":
@@ -425,123 +427,8 @@ class RuntimeHTTPHandler(BaseHTTPRequestHandler):
 
         return self._send_json(200, result)
 
-    def _handle_scene_load(self, body: Dict[str, Any]):
-        if not isinstance(body, dict):
-            return self._send_json(400, {"type": "error", "error": "body_not_object"})
-
-        def _first_scene_id_candidate(*values):
-            for value in values:
-                if isinstance(value, str) and value.strip():
-                    return value.strip()
-            return None
-
-        embedded_scene = body.get("scene") if isinstance(body.get("scene"), dict) else None
-        embedded_zonj = body.get("zonj") if isinstance(body.get("zonj"), dict) else None
-        requested_id_raw = _first_scene_id_candidate(
-            body.get("scene_id"),
-            body.get("@id"),
-            body.get("id"),
-            embedded_scene.get("scene_id") if embedded_scene else None,
-            embedded_zonj.get("scene_id") if embedded_zonj else None,
-            embedded_scene.get("@id") if embedded_scene else None,
-            embedded_zonj.get("@id") if embedded_zonj else None,
-        )
-        requested_id = canonical_scene_id(requested_id_raw) if requested_id_raw else None
-        body_entities = body.get("entities") or (embedded_scene.get("entities") if embedded_scene else None) or (embedded_zonj.get("entities") if embedded_zonj else None) or []
-        body_segments = body.get("segments") or body.get("events") or (embedded_scene.get("segments") if embedded_scene else None) or (embedded_zonj.get("segments") if embedded_zonj else None) or []
-        body_entities_count = len(body_entities) if isinstance(body_entities, (list, dict)) else 0
-        body_segments_count = len(body_segments) if isinstance(body_segments, (list, dict)) else 0
-        print(
-            "[TRACE_SCENE030][HTTP_SCENE_LOAD_ENTRY] "
-            f"requested_id_raw={requested_id_raw} requested_id={requested_id} "
-            f"body.scene_id={body.get('scene_id')} body.@id={body.get('@id')} body.id={body.get('id')} "
-            f"source_path={body.get('source_path') or ((body.get('file') or {}).get('source_path') if isinstance(body.get('file'), dict) else None)} "
-            f"body_entities={body_entities_count} body_segments={body_segments_count}"
-        )
-
-        doc = embedded_zonj or embedded_scene
-        if not doc:
-            doc = {k: v for k, v in body.items() if k not in ("command", "action")}
-
-        doc = normalize_scene_doc(doc)
-        doc_id_raw = doc.get("@id") or doc.get("scene_id") or (doc.get("id") if doc.get("type") == "scene" else None) or "unknown"
-        target_scene_id = requested_id or canonical_scene_id(doc_id_raw)
-        # The id is canonicalized below; keep the packet's own id so the rewrite stays visible.
-        doc.setdefault("source_scene_id", requested_id_raw or doc_id_raw)
-        doc["@id"] = target_scene_id
-        doc["scene_id"] = target_scene_id
-        doc_entities = doc.get("entities") or doc.get("@entities") or []
-        doc_segments = doc.get("segments") or doc.get("=segments") or []
-        print(
-            "[TRACE_SCENE030][HTTP_DOC_RESOLVED] "
-            f"target_scene_id={target_scene_id} requested_id={requested_id} "
-            f"doc.@id={doc.get('@id')} doc.scene_id={doc.get('scene_id')} "
-            f"doc_entities={len(doc_entities) if isinstance(doc_entities, (list, dict)) else 0} "
-            f"doc_segments={len(doc_segments) if isinstance(doc_segments, (list, dict)) else 0}"
-        )
-
-        print(
-            "[SCENE_LOAD_ID_AUDIT] "
-            f"requested_id_raw={requested_id_raw} requested_id={requested_id} "
-            f"doc_id_raw={doc_id_raw} target_scene_id={target_scene_id}"
-        )
-
-        has_id = doc.get("scene_id") or doc.get("@id") or (doc.get("type") == "scene" and doc.get("id"))
-        has_segments = "segments" in doc or "=segments" in doc
-
-        if not (has_id and has_segments):
-            print("[HTTP] ERROR: Invalid ZONJ doc sent to /scene/load")
-            return self._send_json(400, {
-                "type": "error",
-                "error": "invalid_zonj",
-                "message": "Missing required fields: scene_id (or id) and segments",
-            })
-
-        # Governance: identity required; REPLAY blocks scene load; FINALIZED requires Tier 3.
-        from .runtime_gateway import (
-            _extract_request_context, _get_global_context,
-            _missing_identity_fields,
-        )
-        from tier1.engainos.core.intent_shadow import record_intent as _record_intent
-        from tier1.engainos.aproom.canon import can_edit as _can_edit
-
-        _req_ctx, _tier, _issuer, _source = _extract_request_context(body)
-        _target_scene_id = target_scene_id
-
-        _identity_error = _missing_identity_fields(body)
-        if _identity_error:
-            _record_intent(issuer=_issuer, command=body, reason_rejected=_identity_error,
-                           scene_id=_target_scene_id, source=_source)
-            return self._send_json(400, {"type": "error", "error": "governance_rejected",
-                                         "reason": _identity_error})
-
-        _global_ctx = _get_global_context()
-
-        if not _global_ctx.allows_mutation():
-            _record_intent(issuer=_issuer, command=body, reason_rejected="REPLAY mode — scene load blocked",
-                           scene_id=_target_scene_id, source=_source)
-            return self._send_json(403, {"type": "error", "error": "governance_rejected",
-                                         "reason": "REPLAY mode — scene load blocked"})
-
-        if not _req_ctx.allows_mutation():
-            _record_intent(issuer=_issuer, command=body, reason_rejected="Request declares REPLAY — scene load blocked",
-                           scene_id=_target_scene_id, source=_source)
-            return self._send_json(403, {"type": "error", "error": "governance_rejected",
-                                         "reason": "Request declares REPLAY — scene load blocked"})
-
-        if not _can_edit(_target_scene_id) and _tier < 3:
-            _record_intent(issuer=_issuer, command=body,
-                           reason_rejected=f"Scene '{_target_scene_id}' is FINALIZED — requires Tier 3",
-                           scene_id=_target_scene_id, authority_tier=_tier, source=_source)
-            return self._send_json(403, {"type": "error", "error": "governance_rejected",
-                                         "reason": f"Scene '{_target_scene_id}' is FINALIZED — requires Tier 3 authority"})
-
-        return self._activate_scene_doc(doc, target_scene_id,
-                                        body.get("expected_scene_activation"),
-                                        body.get("scene_data", doc))
-
     def _activate_scene_doc(self, doc, target_scene_id, expected_activation, scene_data):
-        """Register + activate under the activation lock (shared by /scene/load and /scene/activate)."""
+        """Register + activate under the activation lock (POST /scene/activate)."""
         # Load with activate=True so snapshot gets updated
         print(f"[TRACE_SCENE030][HTTP_BEFORE_SCENE_MANAGER] target_scene_id={target_scene_id} runtime_active_before={getattr(self.runtime, '_active_scene_id', None)} snapshot_scene_before={(getattr(self.runtime, 'snapshot', {}) or {}).get('scene_id') if isinstance(getattr(self.runtime, 'snapshot', {}), dict) else None}")
         print(f"[SCENE_MANAGER_ID_AUDIT] load_scene target_scene_id={target_scene_id} override_id={target_scene_id}")

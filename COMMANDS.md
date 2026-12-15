@@ -147,3 +147,37 @@ Gen2 with the ledger (common words like "Can't"/"Feel" stop being read as names)
 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier3.mettaextgen2.orchestrator --chapter-id <id> \
   --scene-id <id> --chapterroom-root <root> --lexicon-ledger <ledger-dir> --output <file>
 ///
+
+///
+EngAIn — Canon locks: list scenes, lock, check (owner only for add/amend/unlock)
+Working directory:
+
+cd ~/Desktop/burdens_of_a_forgotten_past/EngAIn
+
+List a chapter's scenes with their numbers and hashes (read-only):
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier1.engainos.tools.canon_lock_cli scenes \
+  --manuscript-root ~/Downloads/obsidianburdenNov25 --chapter-key the_ragnarok/ummade_army
+
+Lock one scene (writes tier1/engainos/authority/CANON_LOCKS_V1.json):
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier1.engainos.tools.canon_lock_cli add \
+  --manuscript-root ~/Downloads/obsidianburdenNov25 --chapter-key <book_title/chapter_title> \
+  --scene-ordinal <N> --note "<why>"
+Then: git diff tier1/engainos/authority/CANON_LOCKS_V1.json, and commit if right.
+
+Changed a locked scene on purpose:  ... amend ... --scene-ordinal <N> --old-hash <old sha256>
+Release a lock:                     ... unlock --chapter-key <key> --hash <sha256>
+
+Check every lock against the manuscript (read-only):
+PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m tier1.engainos.tools.canon_lock_cli check \
+  --manuscript-root ~/Downloads/obsidianburdenNov25
+///
+Effect: A lock pins one scene's exact text (Lexicon chapter key + sha256). Renumbering chapters keeps
+locks; a scene that moved is reported MOVE_DETECTED and stays locked. check prints one status per lock
+(MATCH, MOVE_DETECTED, TEXT_CHANGED, MISSING, AMBIGUOUS_LOCK_MATCH) and exits 1 if any lock is not
+MATCH/MOVE_DETECTED, 2 if the lock file is invalid.
+Runtime: sim_runtime reads the file at start and never writes it. If the file is missing or invalid,
+every scene load is refused (409 canon_locks_unavailable). A scene document that calls itself
+canon/FINALIZED is refused (409 canon_claim_without_lock) until scenes carry source provenance.
+Changes: add/amend/unlock change only CANON_LOCKS_V1.json; scenes/check change nothing.
+Tests: PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=. python3 -m unittest tier1.engainos.tests.test_canon_lock_cli tier2.godotsim.test_canon_lock_guard
+///

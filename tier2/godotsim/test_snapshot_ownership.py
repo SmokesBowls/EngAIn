@@ -24,6 +24,7 @@ from unittest import mock
 from tier2.godotsim import sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
 IDENTITY = {
     "reality_mode": "LIVE",
@@ -81,6 +82,7 @@ class TestSnapshotOwnership(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.enterClassContext(signed_activation())
 
     @classmethod
     def tearDownClass(cls):
@@ -98,7 +100,7 @@ class TestSnapshotOwnership(unittest.TestCase):
             return err.code, json.loads(err.read() or b"{}")
 
     def _load(self, doc):
-        status, body = self._call("POST", "/scene/load", dict(doc, expected_scene_activation=self.runtime.scene_manager.current_activation()))
+        status, body = activate(self.base, doc, self.runtime.scene_manager.current_activation())
         self.assertEqual((status, body.get("status")), (200, "loaded"))
         return body["scene_id"]
 
@@ -175,16 +177,16 @@ class TestSnapshotOwnership(unittest.TestCase):
     # -- placeholder ids never own a snapshot -------------------------------
 
     def test_scene_without_id_is_never_owned(self):
-        # /scene/load names a doc without an id "scene.unknown".
-        for entities in ([], _populated_doc()["entities"], []):
-            doc = {k: v for k, v in _doc("", entities).items()
-                   if k not in ("scene_id", "@id")}
-            loaded = self._load(doc)
-            payload = self._snapshot_payload()
-            self.assertNotIn("bridge_entities_scene_id", payload)
-            self.assertFalse(main_gd_accepts(payload, loaded))
-        # The populated id-less scene is not cached and reused for the next one.
-        self.assertEqual(payload.get("bridge_entities"), [])
+        # Signed /scene/activate refuses a doc without an id outright (the retired /scene/load named it
+        # "scene.unknown"), so nothing is registered, activated or owned.
+        for entities in ([], _populated_doc()["entities"]):
+            doc = {k: v for k, v in _doc("", entities).items() if k not in ("scene_id", "@id")}
+            before = (self.runtime.scene_manager.current_activation(),
+                      self._snapshot_payload().get("bridge_entities_scene_id"))
+            status, _ = activate(self.base, doc, before[0])
+            self.assertEqual(status, 400)
+            self.assertEqual((self.runtime.scene_manager.current_activation(),
+                              self._snapshot_payload().get("bridge_entities_scene_id")), before)
 
     def test_placeholder_ids_never_own_a_snapshot(self):
         for sid in ("", "unknown", "scene.unknown", "scene.000_unknown", "  Scene.Unknown "):

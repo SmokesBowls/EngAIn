@@ -5,6 +5,8 @@
 
 > **[2026-12-02] Direction change: EngAIn is now the engine under Ob-Scene, a game creation system.** The manuscript, Mettaext, semantics and Lexicon are no longer required before engine work continues. Read [`docs/architecture/OB_SCENE_DIRECTION_2026-12-02.md`](docs/architecture/OB_SCENE_DIRECTION_2026-12-02.md) first. Cross-repo sync tag: `obscene-sync-2026-12-02`.
 
+> **[2026-12-14] Latest handoff: [`HANDOFF_2026-12-14.md`](HANDOFF_2026-12-14.md). Read it first.** It covers Lexicon, Gen2 as the active extractor, canon locks v1, D18 closed (unsigned `/scene/load` retired; signed `/scene/activate` for `engain-chapter-selector`), the restored Intent Shadow spec, the test baseline and the next steps.
+
 This is the single entry point. Read it before changing anything, then the subsystem doc it points to.
 It is an index: it doesn't replace the subsystem handoffs, contracts or findings, and it doesn't restate them.
 

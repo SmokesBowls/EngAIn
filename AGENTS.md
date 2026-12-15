@@ -51,6 +51,7 @@ Current branch observed:
 8. Do not trust one architecture document as complete truth. Cross-check docs, code, manifests, runtime endpoints, and user intent.
 9. Do not run cleanup scripts casually. Files named cleanup/purge/reconcile may have broad side effects.
 10. Do not write to this repo when the user asks for a draft, audit, map, or explanation only.
+11. Never add, change or remove entries in `tier1/engainos/authority/CANON_LOCKS_V1.json`, and never run `canon_lock_cli` add/amend/unlock. Canon locks are the owner's alone: the owner runs the command, reviews the diff and commits. Agents may run `canon_lock_cli scenes` and `check` (read-only), and may use a scratch `--locks` file for tests.
 
 ## Mandatory scoped tree-first rule
 
@@ -119,7 +120,7 @@ Known contract:
 - `snapshot["scene_raw"]` preserves original ZONJ scene input.
 - URL paths are transport metadata, not gameplay commands.
 - Gameplay dispatch should derive from request payload fields such as `text`, `action`, or command-specific fields.
-- `/scene/load` has been hardened to accept wrapped and unwrapped ZONJ payloads.
+- `/scene/load` is retired (410, D18 2026-12-14). Scenes load and activate only through signed `POST /scene/activate` (`tier2/godotsim/scene_activation_intake.py`; client policy `tier1/engainos/authority/SCENE_ACTIVATION_CLIENT_POLICY_V1.json`; flag `ENGAIN_SCENE_ACTIVATION_AUTH=1`). Tests use `tier2/godotsim/signed_activation_test_support.py`.
 - Empty bodies should return deterministic `400`, not crash.
 - Unexpected exceptions should print full tracebacks.
 
@@ -127,7 +128,7 @@ Common endpoints:
 
 - `GET /health`
 - `GET /snapshot`
-- `POST /scene/load`
+- `POST /scene/activate` (signed; `POST /scene/load` retired, 410)
 - `POST /command`
 - `POST /world/sync`
 - `POST /world/load_mirror`
@@ -576,7 +577,7 @@ When touching `tier2/godotsim/`:
 - Preserve synchronous text command behavior for `look`, `status`, `segments`, `examine`.
 - Preserve safe JSON serialization.
 - Preserve route-vs-payload distinction.
-- Preserve wrapped and unwrapped ZONJ scene loading if editing `/scene/load`.
+- Do not reopen unsigned scene loading; scene writes go through signed `/scene/activate` and `SceneManager.load_scene` (canon-lock guard).
 - Preserve full traceback logging for unexpected runtime errors.
 
 When touching `tier1/engainos/`:
@@ -822,7 +823,7 @@ Rules:
 3. Check port before assuming code path.
 4. Check JSON validity before analyzing payload semantics.
 5. For runtime scene issues, verify:
-   - `/scene/load` returns loaded status.
+   - signed `/scene/activate` returns loaded status.
    - `snapshot["scene"]` or payload scene fields are populated.
    - `status` shows nonzero segments.
    - `look` returns real narrative text, not placeholder.

@@ -177,12 +177,23 @@ class TestSignedSceneActivation(unittest.TestCase):
 
 
 class TestActivationComposition(unittest.TestCase):
-    def test_deny_all_policy_composes_nothing_and_writes_no_credentials(self):
+    def test_repo_policy_names_only_the_chapter_selector(self):
+        # Owner decision 2026-12-14 (D18): one activator, the EngAIn chapter selector; nothing else.
         with TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {sai.FLAG_ENV: "1"}):
             intake, reason = sai.compose_from_environment(policy_path=sai.DEFAULT_POLICY_PATH, transport_dir=Path(tmp))
+            self.assertEqual(reason, "composed")
+            self.assertEqual(intake._activators, frozenset({"engain-chapter-selector"}))
+            self.assertEqual(sorted(p.name for p in Path(tmp).rglob("*") if p.is_file()),
+                             ["engain-chapter-selector.key"])
+
+    def test_deny_all_policy_composes_nothing_and_writes_no_credentials(self):
+        with TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {sai.FLAG_ENV: "1"}):
+            policy = Path(tmp) / "p.json"
+            policy.write_text(json.dumps({"contract": "engainos.local_client_policy.v1", "clients": {}}))
+            intake, reason = sai.compose_from_environment(policy_path=policy, transport_dir=Path(tmp) / "t")
             self.assertIsNone(intake)
             self.assertIn("deny-all", reason)
-            self.assertEqual(list(Path(tmp).iterdir()), [])
+            self.assertFalse((Path(tmp) / "t").exists())
 
     def test_activate_role_cannot_carry_actor_or_tier(self):
         with TemporaryDirectory() as tmp, mock.patch.dict(os.environ, {sai.FLAG_ENV: "1"}):

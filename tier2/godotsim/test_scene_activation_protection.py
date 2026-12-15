@@ -1,6 +1,6 @@
 """
 test_scene_activation_protection.py -- T03-R3: an active scene is replaced only by a request
-naming its exact activation stamp, on every activation path (/scene/load, queued scene
+naming its exact activation stamp, on every activation path (signed /scene/activate, queued scene
 commands, bulk loading), and a simulation step never interleaves with a replacement.
 
 Isolated runtimes; the simulation loop is disabled except where the tick boundary is tested,
@@ -25,9 +25,8 @@ from tier2.godotsim import runtime_core, sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.scene_manager import SceneActivationConflict, SceneManager
 from tier2.godotsim.vault_manager import bulk_load_scenes
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
-IDENTITY = {"reality_mode": "DRAFT", "actor_authority_tier": 2,
-            "actor_id": "t03r3-test", "source_system": "t03r3-test"}
 
 
 def _doc(scene_id, marker="a"):
@@ -62,8 +61,11 @@ class _Runtime:
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.base = f"http://127.0.0.1:{self.server.server_address[1]}"
+        self._signed = signed_activation()
+        self._signed.__enter__()
 
     def close(self):
+        self._signed.__exit__(None, None, None)
         self.server.shutdown()
         self.server.server_close()
         self.rt.running = False
@@ -80,7 +82,7 @@ class _Runtime:
             return err.code, json.loads(err.read() or b"{}")
 
     def load(self, scene_id, marker="a", **extra):
-        return self.call("POST", "/scene/load", {"scene": _doc(scene_id, marker), **IDENTITY, **extra})
+        return activate(self.base, _doc(scene_id, marker), extra.get("expected_scene_activation"))
 
     @property
     def stamp(self):
@@ -113,7 +115,7 @@ class TestSceneActivationProtection(unittest.TestCase):
         self.assertEqual((status, body.get("error"), body.get("reason")), (http, "scene_activation_conflict", reason))
         self.assertEqual(body.get("active_scene_activation"), active)
 
-    # -- /scene/load ----------------------------------------------------------
+    # -- /scene/activate ----------------------------------------------------------
 
     def test_empty_runtime_accepts_and_returns_the_new_stamp(self):
         status, body = self.r.load(A)

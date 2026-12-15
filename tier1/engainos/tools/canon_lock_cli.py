@@ -97,10 +97,15 @@ def _write(locks_path: Path, entries: List[dict]) -> None:
 def add(root: Path, locks_path: Path, ordinal: int, key=None, path=None, note: str = "") -> dict:
     entries = canon_locks.load(locks_path)
     rel, ckey = resolve_chapter(root, key, path)
-    scene = _scene_at(chapter_scenes(root / rel), ordinal)
+    scenes = chapter_scenes(root / rel)
+    scene = _scene_at(scenes, ordinal)
     if (ckey, scene["sha256"]) in canon_locks.identities(entries):
         return {"result": "already_locked", "chapter_key": ckey, "scene": scene}
-    clash = [e for e in entries if e["chapter_key"] == ckey and e["scene_ordinal_hint"] == ordinal]
+    # The ordinal is only a hint: a lock whose text moved elsewhere does not occupy it. Refuse only
+    # when the lock recorded at this ordinal has lost its text (the scene was edited): that is amend.
+    present = {s["sha256"] for s in scenes}
+    clash = [e for e in entries if e["chapter_key"] == ckey and e["scene_ordinal_hint"] == ordinal
+             and e["scene_text_sha256"] not in present]
     if clash:
         raise CanonLockError(f"scene {ordinal} of {ckey} is already locked with different text "
                              f"({clash[0]['scene_text_sha256'][:12]}…); use amend")

@@ -97,7 +97,7 @@ threshold classification + terrain plan packets; smoke-tested as package and CLI
   --pipeline-dir <mettaext>` — but it resolves `ROOT_DIR/engain_ingest.py` and
   `ROOT_DIR/mettaext`, both pre-rehousing paths. Fix = point at `tier3/mettaext/`.
 
-### 1e. runtime `/scene/load` ← scene document — **WIRED — PARTIAL GOVERNANCE, path-read risk**
+### 1e. runtime `/scene/load` ← scene document — **RETIRED 2026-12-14 (D18): 410; use signed `/scene/activate`**
 - **Asks:** any HTTP caller of `POST 8080/scene/load`
 - **Gives:** caller supplies the scene inline, by id, or by file path
 - **Handshake:** JSON body with one of: `scene_id` / `@id` / `id` (resolved against

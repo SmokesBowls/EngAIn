@@ -1,7 +1,7 @@
 """
-test_scene_load_handshake.py -- Regression tests for the 8080 /scene/load
-handshake (stageroom scene -> Godot Boot.gd -> SimClient.load_scene_doc ->
-POST /scene/load) after Vault Linker retirement, Part A.
+test_scene_load_handshake.py -- Regression tests for the 8080 scene-load
+handshake (stageroom scene -> client -> signed POST /scene/activate; unsigned
+POST /scene/load retired by D18 2026-12-14) after Vault Linker retirement, Part A.
 
 Part A removes the linker's scene generation, boot relink and scene
 substitution. The vault routes, the vault context read by /world/*, and the
@@ -26,6 +26,7 @@ from http.server import ThreadingHTTPServer
 from tier2.godotsim import sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
 SCENE_ID = "scene.900_handshake_test_scene001"
 IDENTITY = {
@@ -64,6 +65,7 @@ class TestSceneLoadHandshake(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.enterClassContext(signed_activation())
 
     @classmethod
     def tearDownClass(cls):
@@ -93,7 +95,7 @@ class TestSceneLoadHandshake(unittest.TestCase):
     def test_stageroom_doc_loads_and_owns_snapshot(self):
         log = io.StringIO()
         with contextlib.redirect_stdout(log):
-            status, body = self._call("POST", "/scene/load", dict(_stageroom_doc(), expected_scene_activation=self.runtime.scene_manager.current_activation()))
+            status, body = activate(self.base, _stageroom_doc(), self.runtime.scene_manager.current_activation())
         self.assertEqual((status, body.get("status")), (200, "loaded"))
         loaded_id = body["scene_id"]
 
@@ -105,28 +107,24 @@ class TestSceneLoadHandshake(unittest.TestCase):
         self.assertNotIn("Failed to persist active scene state", log.getvalue())
 
     def test_registered_vault_scene_does_not_replace_client_doc(self):
-        status, body = self._call("POST", "/scene/load", dict(_stageroom_doc(), expected_scene_activation=self.runtime.scene_manager.current_activation()))
+        status, body = activate(self.base, _stageroom_doc(), self.runtime.scene_manager.current_activation())
         self.assertEqual(status, 200)
         self.runtime.vault_scenes[body["scene_id"]] = {
             "@id": body["scene_id"], "=segments": [{"text": "linker paragraph"}]}
-        status, _ = self._call("POST", "/scene/load", dict(_stageroom_doc(), expected_scene_activation=self.runtime.scene_manager.current_activation()))
+        status, _ = activate(self.base, _stageroom_doc(), self.runtime.scene_manager.current_activation())
         self.assertEqual(status, 200)
         self.assertEqual(self._snapshot_payload()["scene"].get("layout_proof"),
                          {"marker": "stageroom"})
 
-    def test_replay_request_is_blocked(self):
-        doc = dict(_stageroom_doc(), reality_mode="REPLAY")
-        status, body = self._call("POST", "/scene/load", doc)
-        self.assertEqual((status, body.get("error")), (403, "governance_rejected"))
-
-    def test_missing_identity_is_rejected(self):
-        doc = {k: v for k, v in _stageroom_doc().items() if k not in IDENTITY}
-        status, body = self._call("POST", "/scene/load", doc)
-        self.assertEqual((status, body.get("error")), (400, "governance_rejected"))
+    def test_unsigned_scene_load_is_retired(self):
+        before = self.runtime.scene_manager.current_activation()
+        status, body = self._call("POST", "/scene/load", dict(_stageroom_doc(), expected_scene_activation=before))
+        self.assertEqual((status, body.get("error")), (410, "route_retired"))
+        self.assertEqual(self.runtime.scene_manager.current_activation(), before)
 
     def test_doc_without_segments_is_rejected(self):
-        status, body = self._call("POST", "/scene/load", {"scene_id": SCENE_ID, **IDENTITY})
-        self.assertEqual((status, body.get("error")), (400, "invalid_zonj"))
+        status, _ = activate(self.base, {"scene_id": SCENE_ID}, self.runtime.scene_manager.current_activation())
+        self.assertEqual(status, 400)
 
     # -- snapshot fallback contract (kept in Part A) ----------------------
 

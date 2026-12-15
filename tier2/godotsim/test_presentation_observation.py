@@ -20,6 +20,7 @@ from tier2.godotsim import presentation_observation as po
 from tier2.godotsim import sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
 OBSERVER, OTHER = "test-observer", "test-builder"
 SECRETS = {OBSERVER: b"\x03" * 32, OTHER: b"\x04" * 32}
@@ -43,6 +44,7 @@ class TestPresentationObservation(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.enterClassContext(signed_activation())
 
     @classmethod
     def tearDownClass(cls):
@@ -73,7 +75,7 @@ class TestPresentationObservation(unittest.TestCase):
             return err.code, json.loads(err.read() or b"{}")
 
     def _load(self):
-        status, body = self._request("POST", "/scene/load", json.dumps(dict(DOC, expected_scene_activation=self.runtime.scene_manager.current_activation())).encode())
+        status, body = activate(self.base, DOC, self.runtime.scene_manager.current_activation())
         self.assertEqual(body.get("status"), "loaded")
         return dict(self._peek()["payload"]["scene_activation"])
 

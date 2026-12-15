@@ -15,6 +15,7 @@ from http.server import ThreadingHTTPServer
 from tier2.godotsim import sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
 SCENE_ID = "scene.905_snapshot_peek"
 DOC = {
@@ -40,6 +41,7 @@ class TestSnapshotPeek(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.enterClassContext(signed_activation())
 
     @classmethod
     def tearDownClass(cls):
@@ -58,7 +60,7 @@ class TestSnapshotPeek(unittest.TestCase):
         return env.get("payload", env)
 
     def _load(self):
-        body = self._call("POST", "/scene/load", dict(DOC, expected_scene_activation=self.runtime.scene_manager.current_activation()))
+        _, body = activate(self.base, DOC, self.runtime.scene_manager.current_activation())
         self.assertEqual(body.get("status"), "loaded")
         return self._payload("/snapshot/peek")["scene_activation"]
 

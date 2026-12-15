@@ -14,7 +14,7 @@ Each item: what is missing, who owns it, what is blocked. Nothing here has been 
 | D4 | Scene target declarations (parent/slot per scene); is `RUNTIME_CONTAINER / chapter-selector-surfaces` the approved parent | live route builds for real scenes (409 without a declaration) |
 | D5 | Credential delivery to godotnew in `start_stack.fish` (client ids, key files, grant public key) | running godotnew against the production stack |
 | D6 | Production build caller and how Godot learns of a new authorization | automatic presentation of built surfaces |
-| D7 | Retire or sign legacy unsigned `POST 8080 /scene/load` (still reads body tier/mode — D18) | closing the D18 hole |
+| D7 | ~~Retire or sign legacy unsigned `POST 8080 /scene/load`~~ CLOSED 2026-12-14: retired (410); signed `/scene/activate` only | closing the D18 hole |
 | D8 | Activation outside DRAFT runtime mode (currently refused) | — |
 | D9 | Godot surface colour: patch the ported donor consumer, or attach a vertex-colour material in godotnew | declared appearance shows (surfaces render grey) |
 

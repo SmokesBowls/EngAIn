@@ -23,9 +23,8 @@ from tier2.godotsim import environment_manager as em
 from tier2.godotsim import sim_runtime
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
+from tier2.godotsim.signed_activation_test_support import activate, signed_activation
 
-IDENTITY = {"reality_mode": "DRAFT", "actor_authority_tier": 2,
-            "actor_id": "t03r1-test", "source_system": "t03r1-test"}
 
 
 def _existing_scene():
@@ -54,6 +53,7 @@ class TestEnvironmentGenerationGate(unittest.TestCase):
         cls.server = ThreadingHTTPServer(("127.0.0.1", 0), RuntimeHTTPHandler)
         threading.Thread(target=cls.server.serve_forever, daemon=True).start()
         cls.base = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.enterClassContext(signed_activation())
 
     @classmethod
     def tearDownClass(cls):
@@ -76,8 +76,7 @@ class TestEnvironmentGenerationGate(unittest.TestCase):
         return env.get("payload", env)
 
     def _load(self):
-        return self._call("POST", "/scene/load", {"scene": json.loads(json.dumps(self.scene)), **IDENTITY,
-                                                   "expected_scene_activation": self.runtime.scene_manager.current_activation()})
+        return activate(self.base, json.loads(json.dumps(self.scene)), self.runtime.scene_manager.current_activation())
 
     def test_factory_is_off_unless_explicitly_opted_in(self):
         for value in (None, "", "0", "true", "yes"):
