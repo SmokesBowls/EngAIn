@@ -12,15 +12,22 @@ if TYPE_CHECKING:
     from scene_manager import SceneManager
 
 
-def combat_damage_payload(raw_input: Dict[str, Any]) -> Dict[str, Any]:
-    """The combat3d/apply_damage payload a damage request executes as.
+DEFAULT_COMBAT_ACTION = "action.basic_attack"
 
+
+def combat_action_intent(raw_input: Dict[str, Any]) -> Dict[str, Any]:
+    """What a combat/damage request asks for: who attacks whom, with which action.
+
+    A client never sets damage: EngAIn resolves the amount at the tick boundary (runtime_core, through
+    kernels/combat_resolve_mr) and the AP rule rule_attack_is_intent_only refuses a request that carries one.
+    Trusted internal damage (environment, ongoing effects) does not use this route; it goes straight to
+    Combat3DAdapter.handle_delta("combat3d/apply_damage", {source, target, amount}).
     Shared with runtime_gateway so AP rules judge exactly what will run.
     """
     return {
         "source": raw_input.get("source", "unknown"),
         "target": raw_input.get("target"),
-        "amount": raw_input.get("damage", 25),
+        "action_id": raw_input.get("action_id") or DEFAULT_COMBAT_ACTION,
     }
 
 
@@ -91,6 +98,26 @@ class CommandDispatcher:
             # (EngAInRuntime._execute_command, then _step_combat).
             self.runtime.add_command({**raw_input, "command": "combat/damage"})
             return {"type": "ack", "status": "queued", "command": "combat/damage"}
+
+        # Turn step and Test Bench values: queued, applied at the next tick boundary
+        # (EngAInRuntime._execute_command), never mid-step.
+        if cmd_str == "turn/advance":
+            self.runtime.add_command({**raw_input, "command": "turn/advance"})
+            return {"type": "ack", "status": "queued", "command": "turn/advance"}
+
+        if cmd_str == "testbench/apply":
+            from tier1.engainos.aproom.gameplay_balance import validate_config
+            errors, config = validate_config(raw_input.get("config"))
+            if errors:
+                return {"type": "error", "status": "invalid_test_config", "errors": errors}
+            self.runtime.add_command({"command": "testbench/apply", "config": config,
+                                      "actor_id": raw_input.get("actor_id")})
+            return {"type": "ack", "status": "queued", "command": "testbench/apply",
+                    "config_id": config["config_id"], "revision": config["revision"]}
+
+        if cmd_str == "testbench/clear":
+            self.runtime.add_command({"command": "testbench/clear", "actor_id": raw_input.get("actor_id")})
+            return {"type": "ack", "status": "queued", "command": "testbench/clear"}
 
         if cmd_str in ("take", "inventory/take"):
             if not self.runtime.inventory:

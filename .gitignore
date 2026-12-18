@@ -89,3 +89,6 @@ interface/logs/
 
 # Large ML environment/model artifacts (venv + weights, ~85MB, re-downloadable)
 out of root/tools/kimodo/
+
+# Signed-transport secrets EngAIn mints at every start (local_signed_transport.DEFAULT_TRANSPORT_DIR); never commit
+runtime/engain_transport/

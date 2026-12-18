@@ -187,15 +187,17 @@ def _normalized_action_name(raw_input: Dict[str, Any]) -> str:
 
 def _ap_rule_view(raw_input: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Present a request to the AP complex rules in their attacker/target/amount
-    shape. Damage requests arrive as source/target/damage and are executed via
-    combat_damage_payload, so the rules see the same values the dispatcher uses.
+    Present a combat request to the AP complex rules as an attack intent. It arrives as
+    source/target/action_id and executes via combat_action_intent, so the rules see the
+    same values the runtime uses. Raw fields stay visible, so a client-supplied damage
+    amount can be refused.
     """
     if _normalized_action_name(raw_input) not in ("damage", "combat/damage"):
         return raw_input
-    from .command_dispatcher import combat_damage_payload
-    p = combat_damage_payload(raw_input)
-    return {**raw_input, "attacker": p["source"], "target": p["target"], "amount": p["amount"]}
+    from .command_dispatcher import combat_action_intent
+    p = combat_action_intent(raw_input)
+    return {**raw_input, "action": "attack", "attack_route": "combat/damage",
+            "attacker": p["source"], "target": p["target"], "action_id": p["action_id"]}
 
 
 def _is_classified_read_only(raw_input: Dict[str, Any]) -> bool:

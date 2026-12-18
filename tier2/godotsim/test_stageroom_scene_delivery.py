@@ -75,7 +75,7 @@ class TestStageroomSceneDelivery(unittest.TestCase):
         self.assertEqual(entities["korath"]["max_health"], 100.0)
 
     def test_valid_attack_passes_ap_but_is_not_executed(self):
-        request = {"command": "combat/damage", "source": "pelagor", "target": "korath", "damage": 10}
+        request = {"command": "combat/damage", "source": "pelagor", "target": "korath"}
         self.assertEqual(check_complex_rules(_ap_rule_view(request), self.runtime.snapshot), [])
 
         self.runtime.combat = Combat3DAdapter()

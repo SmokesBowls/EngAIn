@@ -100,8 +100,12 @@ class NGATRTClient:
     def command(self, cmd: dict) -> RuntimeResponse:
         return self._request("POST", "/command", cmd)
 
-    def combat_damage(self, source: str, target: str, damage: float) -> RuntimeResponse:
-        return self._request("POST", "/combat/damage", {"source": source, "target": target, "damage": damage})
+    def combat_damage(self, source: str, target: str, action_id: Optional[str] = None) -> RuntimeResponse:
+        """Attack intent: EngAIn resolves the damage (a client-supplied amount is refused)."""
+        body = {"source": source, "target": target}
+        if action_id:
+            body["action_id"] = action_id
+        return self._request("POST", "/combat/damage", body)
 
     def inventory_take(self, actor: str, item: str) -> RuntimeResponse:
         return self._request("POST", "/inventory/take", {"actor": actor, "item": item})

@@ -40,7 +40,7 @@ except ImportError as e:
 
 # ── Modular components ───────────────────────────────────────────
 from .scene_manager import SceneManager, SceneActivationConflict
-from .command_dispatcher import CommandDispatcher, combat_damage_payload
+from .command_dispatcher import CommandDispatcher, combat_action_intent
 from .vault_manager import VaultRegistry, bulk_load_scenes
 
 
@@ -250,6 +250,9 @@ class EngAInRuntime:
         self.debug = False
         self.running = True
         self._tick_counter = 0
+        # Combat rolls: one seeded stream per resolution, so a run with the same seed and commands repeats exactly.
+        self._combat_seed = os.environ.get("ENGAIN_COMBAT_SEED", "0")
+        self._combat_rolls = 0
         self._internal_clock_enabled = bool(auto_start_thread)
         self.clock_mode = "internal" if self._internal_clock_enabled else "external"
         self.sim_thread: Optional[threading.Thread] = None
@@ -582,7 +585,16 @@ class EngAInRuntime:
 
         if action == "combat/damage":
             if self.combat:
-                self.combat.handle_delta("combat3d/apply_damage", combat_damage_payload(cmd))
+                self._resolve_attack(cmd)
+
+        elif action == "turn/advance":
+            self._advance_turn()
+
+        elif action == "testbench/apply":
+            self._apply_test_bench(cmd)
+
+        elif action == "testbench/clear":
+            self._clear_test_bench(cmd)
 
         elif action == "move_entity":
             eid = cmd.get("entity_id") or cmd.get("id")
@@ -735,6 +747,114 @@ class EngAInRuntime:
                 raise KernelContractError(f"Invalid path in {domain}: {d}")
 
         return deltas, alerts
+
+    # ── Gameplay values: action costs, turn step, Test Bench ─────
+    # Runs only inside _execute_command (a clock-owned, locked tick boundary). Values come from
+    # tier1.engainos.aproom.gameplay_balance; none are held here.
+
+    TESTBENCH_LOG_ENV = "ENGAIN_TESTBENCH_LOG"
+
+    def _test_bench_tag(self) -> Optional[Dict[str, Any]]:
+        bench = self.snapshot.get("gameplay_test_bench")
+        return {"config_id": bench["config_id"], "revision": bench["revision"]} if bench else None
+
+    def _record_gameplay_event(self, event: Dict[str, Any], tag: Optional[Dict[str, Any]] = None) -> None:
+        """Record a gameplay result, stamped with the Test Bench configuration and revision that produced it."""
+        event = {"tick": self._tick_counter, **event}
+        tag = tag or self._test_bench_tag()
+        if tag:
+            event["test_config"] = tag
+        self.snapshot.setdefault("events", []).append(event)
+        if not tag:
+            return
+        # Scene activation clears snapshot events, so test results also go to a log that outlives scenes.
+        path = os.environ.get(self.TESTBENCH_LOG_ENV) or os.path.join(
+            os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+            ".engain_logs", "testbench_results.log")
+        try:
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            with open(path, "a", encoding="utf-8") as fh:
+                fh.write(json.dumps({"scene_id": self.snapshot.get("scene_id"), **event}, default=str) + "\n")
+        except OSError as e:
+            print(f"[GAMEPLAY] could not write test result log {path}: {e}")
+
+    def _commit_action_costs(self, cmd: Dict[str, Any], actor_id: str) -> bool:
+        """Re-check and spend a voluntary action's costs at the boundary; all or nothing.
+
+        The gateway checked at submit time, but earlier commands in the same drain may have spent the same pools.
+        """
+        from tier1.engainos.aproom import gameplay_balance as gb
+        action_id = cmd.get("action_id") or gb.DEFAULT_ACTION_FOR_DAMAGE
+        ent = self.snapshot.get("entities", {}).get(actor_id)
+        reasons = []
+        if isinstance(ent, dict) and (ent.get("alive") is False or (
+                isinstance(ent.get("health"), (int, float)) and ent["health"] <= 0)):
+            reasons.append(f"{actor_id} is dead")
+        more, req = gb.check_action(self.snapshot, actor_id, action_id)
+        reasons += more
+        if reasons:
+            self._record_gameplay_event({"type": "gameplay/action_refused", "actor": actor_id,
+                                         "action_id": action_id, "reasons": reasons})
+            return False
+        for delta in gb.spend_deltas(self.snapshot, actor_id, req) if req["costs"] else []:
+            self._apply_delta(delta)
+        if req["costs"] or self._test_bench_tag():
+            self._record_gameplay_event({"type": "gameplay/action", "actor": actor_id, "action_id": action_id,
+                                         "spent": req["costs"], "origins": req["origins"]})
+        return True
+
+    def _resolve_attack(self, cmd: Dict[str, Any]) -> None:
+        """Resolve an attack intent here, at the tick boundary: legality, costs (all or nothing), then the amount
+        from kernels/combat_resolve_mr, which goes into Combat3D through the trusted internal damage path."""
+        from tier1.engainos.aproom import gameplay_balance as gb
+        from .kernels.combat_resolve_mr import resolve_action
+        intent = combat_action_intent(cmd)
+        actor, target, action_id = intent["source"], intent["target"], intent["action_id"]
+        coef, settings, missing = gb.combat_parameters(self.snapshot, actor)
+        reasons, hit = ([f"combat values not configured: {', '.join(missing)}"], None) if missing else ([], None)
+        if not reasons:
+            self._combat_rolls += 1
+            roll_key = f"{self._combat_seed}:{self._combat_rolls}"
+            reasons, hit = resolve_action(self.snapshot, actor, target, action_id, coef, settings,
+                                          random.Random(roll_key), f"h{self._combat_rolls}")
+        if reasons:
+            self._record_gameplay_event({"type": "gameplay/action_refused", "actor": actor, "target": target,
+                                         "action_id": action_id, "reasons": reasons})
+            return
+        if not self._commit_action_costs({**cmd, "action_id": action_id}, actor):
+            return
+        if "chain" in hit:
+            self._apply_delta({"domain": "combat3d", "op": "set", "path": f"entities/{target}/chain",
+                               "value": hit["chain"]["after"]})
+        if hit["amount"] > 0:
+            self.combat.handle_delta("combat3d/apply_damage", {"source": actor, "target": target, "amount": hit["amount"]})
+        self._record_gameplay_event({"type": "gameplay/attack_resolved", "actor": actor, "target": target,
+                                     "action_id": action_id, "roll_key": roll_key, "resolution": hit})
+
+    def _advance_turn(self) -> None:
+        from tier1.engainos.aproom import gameplay_balance as gb
+        deltas, notes = gb.turn_advance_deltas(self.snapshot)
+        for delta in deltas:
+            self._apply_delta(delta)
+        self.snapshot["turn"] = int(self.snapshot.get("turn") or 0) + 1
+        self._record_gameplay_event({"type": "gameplay/turn_advance", "turn": self.snapshot["turn"],
+                                     "changes": [{"path": d["path"], "value": d["value"]} for d in deltas],
+                                     "notes": notes})
+
+    def _apply_test_bench(self, cmd: Dict[str, Any]) -> None:
+        from tier1.engainos.aproom import gameplay_balance as gb
+        errors, config = gb.validate_config(cmd.get("config"))
+        if errors:
+            self._record_gameplay_event({"type": "gameplay/test_bench_refused", "errors": errors})
+            return
+        self.snapshot["gameplay_test_bench"] = {**config, "applied_at_tick": self._tick_counter,
+                                                "applied_by": cmd.get("actor_id")}
+        self._record_gameplay_event({"type": "gameplay/test_bench_applied", "overrides": len(config["overrides"])})
+
+    def _clear_test_bench(self, cmd: Dict[str, Any]) -> None:
+        tag = self._test_bench_tag()
+        self.snapshot.pop("gameplay_test_bench", None)
+        self._record_gameplay_event({"type": "gameplay/test_bench_cleared", "by": cmd.get("actor_id")}, tag=tag)
 
     def _apply_delta(self, delta: Dict[str, Any]):
         """Apply a kernel delta to the runtime snapshot."""

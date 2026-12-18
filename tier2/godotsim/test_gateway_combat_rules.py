@@ -2,10 +2,12 @@
 test_gateway_combat_rules.py -- Regression tests: the 8080 gateway must apply
 the gameplay AP rules to the live /combat/damage request.
 
-The live route sends source/target/damage (tier1/engainos/runtime_client.py);
-the AP complex rules read attacker/target/amount. Before the fix the gateway
-handed the raw request to the rules, no rule matched, and every attack was
-dispatched. Only damage the rules allowed may be queued for combat.
+The live route sends an attack intent, source/target/action_id
+(tier1/engainos/runtime_client.py); EngAIn resolves the damage at the tick.
+The gateway presents the request to the AP rules as an attack (attacker/target/
+action_id). Before the 2026-12-15 fix the rules saw the raw request, no rule
+matched and every attack was dispatched. Since 2026-12-17 a client-supplied
+damage amount is refused (rule_attack_is_intent_only).
 """
 
 from __future__ import annotations
@@ -19,7 +21,7 @@ from http.server import ThreadingHTTPServer
 from unittest import mock
 
 from tier2.godotsim import sim_runtime
-from tier2.godotsim.command_dispatcher import combat_damage_payload
+from tier2.godotsim.command_dispatcher import combat_action_intent
 from tier2.godotsim.http_handlers import RuntimeHTTPHandler
 from tier2.godotsim.runtime_core import EngAInRuntime
 
@@ -50,7 +52,8 @@ class TestGatewayCombatRules(unittest.TestCase):
             mock.patch.object(self.runtime, "combat", self.combat),
             mock.patch.object(self.runtime, "add_command", self.add_command),
             mock.patch.dict(self.runtime.snapshot, {
-                "entities": {"weak": {"health": 5.0}, "guard": {"health": 50.0}},
+                "entities": {"weak": {"health": 5.0}, "guard": {"health": 50.0},
+                             "fallen": {"health": 0.0, "alive": False}},
             }),
         ]
         for p in self._patches:
@@ -60,8 +63,8 @@ class TestGatewayCombatRules(unittest.TestCase):
         for p in reversed(self._patches):
             p.stop()
 
-    def _damage(self, source, target, damage=5):
-        body = {"source": source, "target": target, "damage": damage, **IDENTITY}
+    def _damage(self, source, target, **extra):
+        body = {"source": source, "target": target, **extra, **IDENTITY}
         req = urllib.request.Request(self.base + "/combat/damage", data=json.dumps(body).encode(),
                                      method="POST", headers={"Content-Type": "application/json"})
         try:
@@ -70,11 +73,17 @@ class TestGatewayCombatRules(unittest.TestCase):
         except urllib.error.HTTPError as err:
             return err.code, json.loads(err.read() or b"{}")
 
-    def test_weak_attacker_is_rejected_before_dispatch(self):
-        status, body = self._damage("weak", "guard")
+    def test_low_health_attacker_may_still_attack(self):
+        # Owner 2026-12-15: low HP alone never blocks an attack; no universal minimum.
+        status, _ = self._damage("weak", "guard")
+        self.assertEqual(status, 200)
+        self.add_command.assert_called_once()
+
+    def test_dead_attacker_is_rejected_before_dispatch(self):
+        status, body = self._damage("fallen", "guard")
         self.assertEqual(status, 403)
         self.assertEqual(body.get("error"), "governance_rejected")
-        self.assertIn("health >= 10", body.get("reason", ""))
+        self.assertIn("dead actor cannot act", body.get("reason", ""))
         self.add_command.assert_not_called()
 
     def test_self_attack_is_rejected_before_dispatch(self):
@@ -84,20 +93,27 @@ class TestGatewayCombatRules(unittest.TestCase):
         self.add_command.assert_not_called()
 
     def test_valid_attack_is_queued_unchanged(self):
-        status, _ = self._damage("guard", "weak", damage=7)
+        status, _ = self._damage("guard", "weak", action_id="action.basic_attack")
         self.assertEqual(status, 200)
         self.add_command.assert_called_once()
         queued = self.add_command.call_args.args[0]
         self.assertEqual(queued["command"], "combat/damage")
-        self.assertEqual(combat_damage_payload(queued),
-                         {"source": "guard", "target": "weak", "amount": 7})
+        self.assertEqual(combat_action_intent(queued),
+                         {"source": "guard", "target": "weak", "action_id": "action.basic_attack"})
+
+    def test_client_damage_is_refused_before_dispatch(self):
+        for field in ("damage", "amount"):
+            status, body = self._damage("guard", "weak", **{field: 7})
+            self.assertEqual(status, 403)
+            self.assertIn(f"client may not set {field}", body.get("reason", ""))
+        self.add_command.assert_not_called()
 
 
     def test_missing_ap_checker_rejects_before_dispatch(self):
         from tier2.godotsim import runtime_gateway as gateway
 
         with mock.patch.object(gateway, "_HAS_COMPLEX_RULES", False):
-            status, body = self._damage("weak", "guard")
+            status, body = self._damage("guard", "weak")
 
         self.assertEqual(status, 403)
         self.assertEqual(body.get("error"), "governance_rejected")
@@ -115,7 +131,7 @@ class TestGatewayCombatRules(unittest.TestCase):
                 side_effect=RuntimeError("SIMULATED_AP_FAILURE"),
             ),
         ):
-            status, body = self._damage("weak", "guard")
+            status, body = self._damage("guard", "weak")
 
         self.assertEqual(status, 403)
         self.assertEqual(body.get("error"), "governance_rejected")

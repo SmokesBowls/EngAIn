@@ -52,6 +52,7 @@ Current branch observed:
 9. Do not run cleanup scripts casually. Files named cleanup/purge/reconcile may have broad side effects.
 10. Do not write to this repo when the user asks for a draft, audit, map, or explanation only.
 11. Never add, change or remove entries in `tier1/engainos/authority/CANON_LOCKS_V1.json`, and never run `canon_lock_cli` add/amend/unlock. Canon locks are the owner's alone: the owner runs the command, reviews the diff and commits. Agents may run `canon_lock_cli scenes` and `check` (read-only), and may use a scratch `--locks` file for tests.
+12. Work only in a registered repo, and prove it. Old copies of EngAIn and other repos exist all over the data drive (at least six folders push to the EngAIn GitHub repo), and agents have edited the wrong one before. Before editing, run `git rev-parse --show-toplevel` and check that the path is listed in `git-push.repos` (EngAIn root). After editing, run `git-push --check` (read-only; works from any folder): every repo you changed must show as PLAN with changed files. If you report changes but `git-push --check` shows that repo clean or missing, stop and tell the owner: you edited an unregistered copy, an ignored file, or something already pushed. Agents run only `git-push --check`; committing and pushing (`git-push "message"`) is the owner's.
 
 ## Mandatory scoped tree-first rule
 

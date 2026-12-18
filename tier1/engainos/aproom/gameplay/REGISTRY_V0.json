@@ -1,0 +1,138 @@
+{
+  "schema": "engain.gameplay_registry.v0",
+  "note": "Identifiers the Gameplay Test Bench may bind values to. 'proposed' ids are not in the Profile Contract registry B yet; the owner or the registry maintainer promotes them. Adding an id here does not approve any value.",
+  "resources": {
+    "resource.hp": {
+      "status": "registered",
+      "source": "Profile Contract registry B",
+      "snapshot": "health/max_health"
+    },
+    "resource.stamina": {
+      "status": "registered",
+      "source": "Profile Contract registry B"
+    },
+    "resource.void": {
+      "status": "registered",
+      "source": "Profile Contract registry B (conditional, v1.2 §1.6)"
+    },
+    "resource.vrill": {
+      "status": "registered",
+      "source": "Profile Contract registry B (conditional, v1.2 §1.6)"
+    },
+    "resource.blood_volume": {
+      "status": "registered",
+      "source": "Profile Contract registry B (conditional)"
+    },
+    "resource.barrier": {
+      "status": "registered",
+      "source": "Profile Contract registry B (conditional)"
+    },
+    "resource.tp": {
+      "status": "proposed",
+      "source": "Owner 2026-12-15: TP = Turn Points, the turn-based action economy, independent of every other pool"
+    },
+    "resource.mp": {
+      "status": "proposed",
+      "source": "Owner 2026-12-15: a spell may cost TP and MP; MP is in neither the Profile Contract nor registry B"
+    }
+  },
+  "actions": {
+    "action.basic_attack": {
+      "status": "proposed",
+      "source": "Owner 2026-12-15: early combat allows a basic attack",
+      "command": "combat/damage"
+    },
+    "action.heal": {
+      "status": "proposed",
+      "source": "Owner 2026-12-15: early combat allows a heal",
+      "command": null
+    }
+  },
+  "sides": [
+    "player",
+    "enemy"
+  ],
+  "combat_coefficients": {
+    "status": "proposed",
+    "source": "Owner 2026-12-17: experimental math Test Bench coefficients (MATH TEST NUMBERS worked examples, test column); not approved balance",
+    "names": [
+      "hp_per_con",
+      "hp_per_str",
+      "stamina_per_end",
+      "stamina_per_con",
+      "hit_base_pct",
+      "hit_per_point_pct",
+      "hit_min_pct",
+      "hit_max_pct",
+      "evasion_per_agi_pct",
+      "evasion_per_per_pct",
+      "evasion_max_pct",
+      "crit_per_per_pct",
+      "crit_per_agi_pct",
+      "crit_min_pct",
+      "crit_max_pct",
+      "crit_mult_base",
+      "crit_mult_per_str",
+      "raw_per_str",
+      "con_mitigation_k",
+      "wil_resist_mult",
+      "wil_resist_k",
+      "wil_resist_max_pct",
+      "min_damage"
+    ]
+  },
+  "arena_settings": {
+    "status": "proposed",
+    "source": "Owner 2026-12-17: experimental choices, configurable until reviewed",
+    "settings": {
+      "initiative": {
+        "options": [
+          "agi_desc",
+          "listed"
+        ]
+      },
+      "initiative_tie": {
+        "options": [
+          "seeded_random",
+          "listed"
+        ]
+      },
+      "resist_combination": {
+        "options": [
+          "sequential",
+          "additive",
+          "highest"
+        ]
+      },
+      "evasion_roll": {
+        "options": [
+          "yes",
+          "no"
+        ]
+      },
+      "crit_applies": {
+        "options": [
+          "raw",
+          "net"
+        ]
+      },
+      "armor_applies_to": {
+        "options": [
+          "physical",
+          "magic"
+        ],
+        "multi": true
+      },
+      "con_mitigation_applies_to": {
+        "options": [
+          "physical",
+          "magic"
+        ],
+        "multi": true
+      },
+      "turn_cap": {
+        "type": "int"
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "source_repo": "git@github.com:SmokesBowls/battletest.git",
+  "source_commit": "4071e3eb77b4aadc994b9fec10cc8ef90fba6bf2",
+  "source_dir_at_copy": "building_the_world/lore library/magic (owner's checkout)",
+  "copied": "2026-12-17",
+  "rule": "Byte-identical copies. Change them in Battletest first, then re-copy and update the hashes; test_battletest_vendor.py fails on any drift.",
+  "files": {
+    "chain_mr_sketch.py": "afab856552fa5f59e15a43355ba3a069c9a0d9fcf5828f26780458a04cdc347d",
+    "propagation_mr_sketch.py": "294ae863045769704435d8ae3210423893373307aaa59844e0d12031768e7606",
+    "party_cycle_sketch.py": "2d8ecf2ae5b97cc736a9c0e1416f8d640e0b54d5902de3ddc506a15edea5f7d2",
+    "original_test_chain_mr_sketch.py": "68ed1abd3451f09a1d56ec1d3ae71a9e24de3d3b2edbe235a7e9181d6a495d67"
+  },
+  "why_each": {
+    "chain_mr_sketch.py": "elemental chain kernel: wired into combat_resolve_mr for abilities with an element",
+    "propagation_mr_sketch.py": "Lightning propagation: vendored and tested; not wired (needs a jump path, i.e. battlefield positions)",
+    "party_cycle_sketch.py": "imported by the original test file only; EngAIn turns use gameplay_balance.turn_advance_deltas",
+    "original_test_chain_mr_sketch.py": "the original tests; EncounterDemo and LightningField need sim scripts that are not vendored"
+  },
+  "not_vendored": {
+    "delivery patterns": "battletest/delivery_sim.targets() + blast(): the module imports court_orders -> court_sim -> travel_sim and reads sys.argv at import; minimum set = those four files. Not needed for 1v1 (Single only).",
+    "encounter_demo.py, lightning_field.py": "demo/sim drivers; their tests stay in Battletest"
+  },
+  "renamed": {
+    "original_test_chain_mr_sketch.py": "test_chain_mr_sketch.py in Battletest; renamed (bytes unchanged) so EngAIn test discovery doesn't run its EncounterDemo/LightningField classes, which need Battletest's demo scripts"
+  }
+}

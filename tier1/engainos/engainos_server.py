@@ -34,9 +34,10 @@ class CommandReq(BaseModel):
 
 
 class CombatDamageReq(BaseModel):
+    """Attack intent; EngAIn resolves the damage. A `damage` field is refused by the runtime's AP rules."""
     source: str = "unknown"
     target: str
-    damage: float = 25.0
+    action_id: Optional[str] = None
 
 
 class InventoryTakeReq(BaseModel):
@@ -310,7 +311,7 @@ def handle_runtime_request(raw_envelope: Dict[str, Any]):
 @app.post("/api/combat/damage")
 def combat_damage(req: CombatDamageReq):
     try:
-        r = rt.combat_damage(req.source, req.target, req.damage)
+        r = rt.combat_damage(req.source, req.target, req.action_id)
         if not (200 <= r.status < 300):
             raise HTTPException(status_code=502, detail=f"runtime combat/damage HTTP {r.status}: {r.text()[:800]}")
         return r.json()

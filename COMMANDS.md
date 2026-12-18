@@ -213,3 +213,51 @@ same GitHub repo+branch, a merge/rebase in progress, detached HEAD. Never pulls,
 force-pushes: if GitHub has newer commits it says so and you run git pull there.
 Changes: git add -A + commit + push in each repo marked PLAN.
 ///
+
+///
+Gameplay Test Bench — check, compare and load test values from a SheetSmith note
+Working directory:
+
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
+
+python3 integration/engain/testbench.py check   "PLACEHOLDER mechanics check"
+python3 integration/engain/testbench.py compare "PLACEHOLDER mechanics check"            # vs approved values
+python3 integration/engain/testbench.py compare "Note A" "Note B"                        # two configs
+python3 integration/engain/testbench.py original "PLACEHOLDER mechanics check"           # fill 'original' column
+python3 integration/engain/testbench.py reset   "PLACEHOLDER mechanics check" "heal MP"  # drop rows (none named = all)
+python3 integration/engain/testbench.py compile "PLACEHOLDER mechanics check"            # -> out/testbench/<id>.json
+python3 integration/engain/testbench.py load    "PLACEHOLDER mechanics check" --runtime http://127.0.0.1:8080
+python3 integration/engain/testbench.py clear   --runtime http://127.0.0.1:8080
+///
+Effect: NOTE is a name in codex_vault/Test Bench/ (or a path); only notes with sheet-layout: Ob-Scene Test Bench
+are accepted. check/compile/compare print every validation problem by row and exit 1 on any. load sends the
+validated config through the runtime gateway as Tier 2 "owner" (--actor/--tier to change; Tier 1 is refused); it
+applies at the next tick and stays loaded across scene changes until clear. Each gameplay result while loaded is
+logged with config id + revision to EngAIn .engain_logs/testbench_results.log (override: ENGAIN_TESTBENCH_LOG).
+Changes: original and reset rewrite only that Test Bench note's tables; compile writes out/ (git-ignored).
+Never writes tier1/engainos/aproom/gameplay/PRODUCTION_BALANCE_V0.json (the owner edits that by hand).
+///
+
+Gameplay arena — open the test encounter (Geralt vs two enemies) against the running runtime
+Working directory:
+
+cd /mnt/data-drive/Ob-Scene-EngAIn/unified-codex-prototype
+
+# once per runtime start: signed scene activation must be on (Reset encounter uses it)
+#   cd ~/Desktop/burdens_of_a_forgotten_past/EngAIn && ENGAIN_SCENE_ACTIVATION_AUTH=1 python3 -m tier2.godotsim.sim_runtime --engionality-clock
+python3 integration/engain/testbench.py load "PLACEHOLDER mechanics check" --runtime http://127.0.0.1:8080   # optional: TP + costs
+python3 integration/engain/arena.py build      # scene document only -> out/engain/arena/arena_scene.json
+python3 integration/engain/arena.py run        # build, check the runtime, open the arena window
+///
+Effect: builds the arena scene from the Codex Geralt profile plus integration/engain/arena_roster.json (every
+number there is a TEST-ONLY PLACEHOLDER; a value the profile declares wins; the scene records which was used), then
+opens res://arena/arena.tscn in the EngAIn Godot app (engain-chapter-selector). In the window: WASD/arrows move
+(local only), F attack, Enter end turn, R reset encounter (signed re-activation, all pools restored, then the first
+turn), Tab next target, Q act as the next character. All numbers come from EngAIn; refusals show EngAIn's reason.
+run refuses to start if 8080 is down or was started without ENGAIN_SCENE_ACTIVATION_AUTH=1, and says how to start it.
+Changes: activating the arena replaces the runtime's active scene. A loaded Test Bench stays loaded. build writes
+out/ (git-ignored). Nothing is written to the vault, the profile or EngAIn's files. The activation key EngAIn mints
+(runtime/engain_transport/, git-ignored) is passed to Godot by path only.
+Check: cd /mnt/data-drive/Ob-Scene-EngAIn/devvm-projects/engain-chapter-selector && python3 tests/arena_check.py
+(isolated runtime on a spare port; add --screenshot=PNG under xvfb-run for a picture).
+///
